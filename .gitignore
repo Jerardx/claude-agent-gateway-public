@@ -1,0 +1,59 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# venv
+.venv/
+venv/
+
+# env / secrets
+.env
+.env.*
+!.env.example
+config/agents.json
+config/agents.toml
+config/*-token
+config/*token*
+config/*.bak
+config/*.bak.*
+**/secrets/
+**/bot-token
+
+# Backups of any kind (timestamped, .old, .orig from merges)
+*.bak
+*.bak.*
+*.old
+*.orig
+*~
+
+# Runtime data (per-installation, not committed)
+# Pattern without leading slash matches `data` at any depth, so this
+# also covers `workspaces/<agent>/data/` per-agent memory/inbox.
+data/
+tmp/
+
+# Legacy paths (kept for safety if someone still has them)
+**/_memory/
+inbox/
+
+# User-specific content (created per-installation)
+kb/
+
+# logs
+*.log
+logs/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini

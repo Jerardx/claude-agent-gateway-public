@@ -1,0 +1,69 @@
+{
+  "_doc": "ClaudeAgent — конфиг агентов. Любые ключи, начинающиеся с '_', игнорируются — используйте их для встроенных комментариев.",
+
+  "gateway": {
+    "_doc_allowlist_user_ids": "Telegram user IDs, которым разрешено общаться с агентами. Получить свой ID: @userinfobot",
+    "allowlist_user_ids": [],
+
+    "_doc_allowlist_group_ids": "Telegram group IDs (отрицательные числа, у супергрупп начинаются с -100). Пустой список = группы отключены.",
+    "allowlist_group_ids": [],
+
+    "webhook_enabled": false,
+    "webhook_port": 9090
+  },
+
+  "agents": {
+    "_doc": "Имя секции — короткое имя агента (используется в логах).",
+
+    "my-agent": {
+      "enabled": true,
+
+      "_doc_token": "Telegram-токен бота. Два варианта (можно использовать любой):\n  1. Инлайн: \"telegram_bot_token\": \"123456789:ABC...\" — проще, agents.json уже в .gitignore.\n  2. В отдельном файле: \"telegram_bot_token_file\": \"config/my-agent-bot-token\" — для деплоев где секреты управляются отдельно.\nЕсли указаны оба, инлайн в приоритете. Получить токен: @BotFather → /newbot.",
+      "telegram_bot_token": "PUT_YOUR_BOT_TOKEN_HERE_OR_USE_FILE_BELOW",
+      "telegram_bot_token_file": "config/my-agent-bot-token",
+
+      "_doc_workspace": "Рабочая директория агента. '.' = корень ClaudeAgent. Внутри ожидается CLAUDE.md.",
+      "workspace": ".",
+
+      "model": "claude-sonnet-4-6",
+      "timeout_sec": 300,
+
+      "_doc_streaming": "Режим живого прогресса в Telegram: off / partial / progress / draft. 'progress' (рекомендуется) — placeholder с meta-информацией (thinking, tools, todos). 'draft' — нативный стриминг через sendMessageDraft (Bot API 9.5+); работает только в приватных чатах (в группах Telegram отвечает TEXTDRAFT_PEER_INVALID; код сам fallback'нет на 'progress').",
+      "streaming_mode_private": "progress",
+      "streaming_mode_group": "progress",
+
+      "system_reminder_private": "",
+      "system_reminder_group": "",
+
+      "_doc_agent_names": "Имена бота в Telegram (username без @). Бот откликается на эти имена при упоминании в группах.",
+      "agent_names": ["my-agent-bot"],
+
+      "_doc_group_mention": "true — бот в группе реагирует только на @mention/reply. false — на любое сообщение allowlisted-юзера.",
+      "group_require_mention": true,
+
+      "_doc_voice": "Если true — бот шлёт распознанный текст голосового курсивом перед ответом.",
+      "voice_show_transcript": false,
+
+      "_doc_topic_routing": "Per-topic роутинг в форум-группах: {\"chat_id\": [thread_id, ...]}",
+      "topic_routing": {},
+
+      "_doc_allowlist": "Per-agent allowlist. Если поле отсутствует или null — наследуется gateway.allowlist_*. Если задан явный массив (даже []) — используется он. Полезно для изоляции агентов: например, новый бот доступен только создателю в DM, без доступа к группам.",
+      "allowlist_user_ids": null,
+      "allowlist_group_ids": null,
+
+      "_doc_open_groups": "Подмножество allowlist_group_ids — группы, в которых бот отвечает ВСЕМ участникам (без проверки user_id-allowlist). Используй для публичных чатов где невозможно перечислить всех. В таких группах автоматически форсируется требование @-mention — иначе бот спамил бы на каждое сообщение. Пустой массив (дефолт) = в группах работает только для allowlisted-пользователей.",
+      "open_group_ids": [],
+
+      "_doc_mcp": "MCP-серверы для агента. Встроенный: telegram_sender (отправка файлов). Свои — через src/claude_agent/tools/mcp_setup.py",
+      "mcp_servers": ["telegram_sender"],
+
+      "_doc_permission": "Политика разрешений: 'acceptEdits' — авто-Edit/Write, остальное по запросу. 'bypassPermissions' — без подтверждений.",
+      "permission_mode": "acceptEdits",
+
+      "allowed_tools": [],
+      "disallowed_tools": [],
+
+      "env": {}
+    }
+  }
+}

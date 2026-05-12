@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Edit(.claude/scripts/instagram/hiker/config.py)",
+      "Edit(.claude/agents/tg-instagram.md)"
+    ]
+  }
+}

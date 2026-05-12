@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClaudeAgent — Документация</title>
+  <style>
+    /* ── Reset & tokens ───────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #0f1117;
+      --bg2:         #161b22;
+      --bg3:         #1c2330;
+      --border:      #2d333b;
+      --text:        #cdd9e5;
+      --text-muted:  #768390;
+      --text-head:   #e6edf3;
+      --accent:      #58a6ff;
+      --accent-dim:  rgba(88,166,255,.12);
+      --green:       #3fb950;
+      --green-dim:   rgba(63,185,80,.12);
+      --yellow:      #d29922;
+      --yellow-dim:  rgba(210,153,34,.12);
+      --purple:      #bc8cff;
+      --purple-dim:  rgba(188,140,255,.12);
+      --red:         #f85149;
+      --code-bg:     #21262d;
+      --radius:      10px;
+      --nav-w:       240px;
+      --transition:  .18s ease;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg:         #ffffff;
+        --bg2:        #f6f8fa;
+        --bg3:        #eaeef2;
+        --border:     #d0d7de;
+        --text:       #1f2328;
+        --text-muted: #656d76;
+        --text-head:  #1f2328;
+        --accent:     #0969da;
+        --accent-dim: rgba(9,105,218,.08);
+        --green:      #1a7f37;
+        --green-dim:  rgba(26,127,55,.08);
+        --yellow:     #9a6700;
+        --yellow-dim: rgba(154,103,0,.08);
+        --purple:     #8250df;
+        --purple-dim: rgba(130,80,223,.08);
+        --red:        #cf222e;
+        --code-bg:    #f6f8fa;
+      }
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+
+    /* ── Layout ──────────────────────────────────────────────────── */
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ── Sidebar ─────────────────────────────────────────────────── */
+    .sidebar {
+      width: var(--nav-w);
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      border-right: 1px solid var(--border);
+      background: var(--bg2);
+      padding: 28px 0 40px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-logo {
+      padding: 0 20px 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .sidebar-logo-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-head);
+      letter-spacing: -.3px;
+    }
+
+    .sidebar-logo-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .nav-section-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 16px 20px 6px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 20px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13.5px;
+      border-left: 2px solid transparent;
+      transition: color var(--transition), background var(--transition), border-color var(--transition);
+    }
+
+    .nav-link:hover,
+    .nav-link.active {
+      color: var(--accent);
+      background: var(--accent-dim);
+      border-left-color: var(--accent);
+    }
+
+    .nav-link svg { flex-shrink: 0; opacity: .7; }
+
+    /* ── Main content ─────────────────────────────────────────────── */
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 48px 56px 80px;
+      max-width: 900px;
+    }
+
+    @media (max-width: 900px) {
+      .main { padding: 32px 24px 60px; }
+    }
+
+    /* ── Mobile nav ──────────────────────────────────────────────── */
+    .mobile-nav-toggle {
+      display: none;
+      position: fixed;
+      top: 14px; right: 16px;
+      z-index: 200;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    @media (max-width: 720px) {
+      .sidebar {
+        position: fixed;
+        left: 0; top: 0;
+        transform: translateX(-100%);
+        z-index: 100;
+        transition: transform var(--transition);
+        width: 260px;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .main { padding: 64px 18px 48px; }
+      .mobile-nav-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+      .overlay {
+        display: none;
+        position: fixed; inset: 0;
+        background: rgba(0,0,0,.5);
+        z-index: 99;
+      }
+      .overlay.show { display: block; }
+    }
+
+    /* ── Typography ──────────────────────────────────────────────── */
+    h1 {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--text-head);
+      letter-spacing: -.6px;
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+
+    h2 {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-head);
+      letter-spacing: -.3px;
+      margin: 44px 0 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h3 {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-head);
+      margin: 28px 0 10px;
+    }
+
+    p { margin-bottom: 14px; color: var(--text); }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    strong { color: var(--text-head); font-weight: 600; }
+
+    .lead {
+      font-size: 16px;
+      color: var(--text-muted);
+      margin-bottom: 32px;
+      line-height: 1.7;
+    }
+
+    /* ── Hero badges ─────────────────────────────────────────────── */
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 18px 0 36px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1px solid;
+    }
+
+    .badge-green  { color: var(--green);  border-color: var(--green);  background: var(--green-dim); }
+    .badge-blue   { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
+    .badge-purple { color: var(--purple); border-color: var(--purple); background: var(--purple-dim); }
+    .badge-yellow { color: var(--yellow); border-color: var(--yellow); background: var(--yellow-dim); }
+
+    /* ── Command card ─────────────────────────────────────────────── */
+    .cmd-group { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
+
+    .cmd-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: border-color var(--transition);
+    }
+
+    .cmd-card:hover { border-color: var(--accent); }
+
+    .cmd-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px;
+      gap: 12px;
+    }
+
+    .cmd-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+    .cmd-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      letter-spacing: .03em;
+      flex-shrink: 0;
+    }
+
+    .tag-basic  { background: var(--accent-dim);  color: var(--accent); }
+    .tag-memory { background: var(--green-dim);   color: var(--green); }
+    .tag-media  { background: var(--yellow-dim);  color: var(--yellow); }
+    .tag-info   { background: var(--purple-dim);  color: var(--purple); }
+
+    .cmd-code {
+      font-family: "SF Mono", "Fira Code", "Cascadia Code", Menlo, Consolas, monospace;
+      font-size: 14px;
+      color: var(--text-head);
+      font-weight: 600;
+    }
+
+    .cmd-desc {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .copy-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: color var(--transition), border-color var(--transition), background var(--transition);
+      white-space: nowrap;
+    }
+
+    .copy-btn:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    .copy-btn.copied {
+      color: var(--green);
+      border-color: var(--green);
+      background: var(--green-dim);
+    }
+
+    /* ── Code block with copy button ─────────────────────────────── */
+    .code-block-wrap {
+      position: relative;
+      margin: 16px 0;
+    }
+
+    .code-block-wrap > pre {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      padding-right: 110px; /* space for copy button */
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--text);
+      overflow-x: auto;
+      font-family: "SF Mono", "Fira Code", "Cascadia Code", Menlo, Consolas, monospace;
+      max-height: 480px;
+      overflow-y: auto;
+    }
+
+    .code-block-wrap > pre code {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      font-size: inherit;
+      color: inherit;
+      white-space: pre;
+    }
+
+    .code-block-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .code-block-title {
+      font-family: "SF Mono", Menlo, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: .02em;
+    }
+
+    .code-copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: color var(--transition), border-color var(--transition), background var(--transition);
+      white-space: nowrap;
+      z-index: 2;
+    }
+
+    .code-copy-btn:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    .code-copy-btn.copied {
+      color: var(--green);
+      border-color: var(--green);
+      background: var(--green-dim);
+    }
+
+    .cmd-body {
+      padding: 0 16px 14px;
+      display: none;
+    }
+
+    .cmd-card.expanded .cmd-body { display: block; }
+    .cmd-card.expanded .cmd-header { border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+
+    .cmd-detail {
+      font-size: 13.5px;
+      color: var(--text);
+      margin-top: 10px;
+    }
+
+    .cmd-example {
+      font-family: "SF Mono", "Fira Code", Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin: 8px 0;
+      color: var(--text-muted);
+      position: relative;
+    }
+
+    .cmd-example strong { color: var(--accent); }
+
+    /* ── Expandable cmd-header clickable ─────────────────────────── */
+    .cmd-header { cursor: pointer; }
+    .expand-icon {
+      flex-shrink: 0;
+      width: 16px;
+      height: 16px;
+      color: var(--text-muted);
+      transition: transform var(--transition);
+    }
+    .cmd-card.expanded .expand-icon { transform: rotate(90deg); }
+
+    /* ── Info cards ──────────────────────────────────────────────── */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .info-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .info-card-icon { font-size: 22px; margin-bottom: 8px; }
+
+    .info-card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-head);
+      margin-bottom: 4px;
+    }
+
+    .info-card-text { font-size: 12.5px; color: var(--text-muted); line-height: 1.5; }
+
+    /* ── Config table ─────────────────────────────────────────────── */
+    .cfg-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin: 16px 0;
+    }
+
+    .cfg-table th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--text-muted);
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cfg-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .cfg-table tr:last-child td { border-bottom: none; }
+    .cfg-table tr:hover td { background: var(--bg3); }
+
+    .cfg-key {
+      font-family: "SF Mono", Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .cfg-default {
+      font-family: "SF Mono", Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* ── Memory timeline ─────────────────────────────────────────── */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      margin: 16px 0;
+      border-left: 2px solid var(--border);
+      padding-left: 20px;
+    }
+
+    .tl-item {
+      position: relative;
+      padding: 12px 0 12px 4px;
+    }
+
+    .tl-item::before {
+      content: "";
+      position: absolute;
+      left: -26px;
+      top: 18px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 2px solid;
+    }
+
+    .tl-hot::before  { border-color: var(--red);    background: var(--bg); }
+    .tl-warm::before { border-color: var(--yellow);  background: var(--bg); }
+    .tl-cold::before { border-color: var(--accent);  background: var(--bg); }
+    .tl-cog::before  { border-color: var(--purple);  background: var(--bg); }
+
+    .tl-name {
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--text-head);
+    }
+
+    .tl-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    /* ── Callout ─────────────────────────────────────────────────── */
+    .callout {
+      border-left: 3px solid var(--accent);
+      background: var(--accent-dim);
+      border-radius: 0 var(--radius) var(--radius) 0;
+      padding: 12px 16px;
+      margin: 16px 0;
+      font-size: 13.5px;
+    }
+
+    .callout.warn { border-color: var(--yellow); background: var(--yellow-dim); }
+    .callout.ok   { border-color: var(--green);  background: var(--green-dim); }
+    .callout.info { border-color: var(--purple);  background: var(--purple-dim); }
+
+    /* ── Code inline ─────────────────────────────────────────────── */
+    code {
+      font-family: "SF Mono", Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+      color: var(--text-head);
+    }
+
+    /* ── Section anchor ─────────────────────────────────────────── */
+    .section { scroll-margin-top: 24px; }
+
+    /* ── Scrollbar ──────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+  </style>
+</head>
+<body>
+
+<button class="mobile-nav-toggle" id="navToggle" aria-label="Меню">
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+    <path d="M1 2.5h14M1 8h14M1 13.5h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+  </svg>
+  Меню
+</button>
+
+<div class="overlay" id="overlay"></div>
+
+<div class="layout">
+
+  <!-- ── Sidebar ─────────────────────────────────────────────────── -->
+  <nav class="sidebar" id="sidebar" aria-label="Навигация">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-title">⚡ ClaudeAgent</div>
+      <div class="sidebar-logo-sub">Telegram · Claude Code SDK</div>
+    </div>
+
+    <div class="nav-section-label">Введение</div>
+    <a href="#overview"      class="nav-link active">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M0 1.75A.75.75 0 0 1 .75 1h4.253c1.227 0 2.317.59 3 1.5A3.744 3.744 0 0 1 11.006 1h4.245a.75.75 0 0 1 .75.75v10.5a.75.75 0 0 1-.75.75h-4.507a2.25 2.25 0 0 0-1.591.659l-.622.621a.75.75 0 0 1-1.06 0l-.622-.621A2.25 2.25 0 0 0 5.258 13H.75a.75.75 0 0 1-.75-.75Z"/></svg>
+      Обзор
+    </a>
+    <a href="#quickstart"    class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm4.879-2.773 4.264 2.559a.25.25 0 0 1 0 .428l-4.264 2.559A.25.25 0 0 1 6 10.559V5.442a.25.25 0 0 1 .379-.215Z"/></svg>
+      Быстрый старт
+    </a>
+
+    <div class="nav-section-label">Команды бота</div>
+    <a href="#cmd-basic"     class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M0 11.25c0-.966.784-1.75 1.75-1.75h12.5c.966 0 1.75.784 1.75 1.75v3A1.75 1.75 0 0 1 14.25 16H1.75A1.75 1.75 0 0 1 0 14.25Zm2-9.5C2 .784 2.784 0 3.75 0h8.5C13.216 0 14 .784 14 1.75v5a1.75 1.75 0 0 1-1.75 1.75h-8.5A1.75 1.75 0 0 1 2 6.75Z"/></svg>
+      Основные
+    </a>
+    <a href="#cmd-memory"    class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 16A8 8 0 1 1 8 0a8 8 0 0 1 0 16Zm.25-11.25a1.25 1.25 0 1 0-2.5 0 1.25 1.25 0 0 0 2.5 0ZM6.5 7.5a.75.75 0 0 0 0 1.5h.25v2.75h-.25a.75.75 0 0 0 0 1.5h2.5a.75.75 0 0 0 0-1.5H8.75V7.5Z"/></svg>
+      Сессия и память
+    </a>
+    <a href="#cmd-media"     class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M11.93 8.5a4.002 4.002 0 0 1-7.86 0H.75a.75.75 0 0 1 0-1.5H4.07a4.002 4.002 0 0 1 7.86 0h3.32a.75.75 0 0 1 0 1.5Zm-1.43-.75a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z"/></svg>
+      Медиа и файлы
+    </a>
+
+    <a href="#mcp"           class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8.878.392a1.75 1.75 0 0 0-1.756 0l-5.25 3.045A1.75 1.75 0 0 0 1 4.951v6.098c0 .624.332 1.2.872 1.514l5.25 3.045a1.75 1.75 0 0 0 1.756 0l5.25-3.045c.54-.313.872-.89.872-1.514V4.951c0-.624-.332-1.2-.872-1.514Z"/></svg>
+      MCP-серверы
+    </a>
+
+    <div class="nav-section-label">Конфигурация</div>
+    <a href="#create-bot"    class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm0 1.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM8 0a.75.75 0 0 1 .75.75v1.502a.75.75 0 0 1-1.5 0V.75A.75.75 0 0 1 8 0Zm0 13.748a.75.75 0 0 1 .75.75v1.502a.75.75 0 0 1-1.5 0v-1.502a.75.75 0 0 1 .75-.75ZM15.25 7.25a.75.75 0 0 1 0 1.5h-1.502a.75.75 0 0 1 0-1.5h1.502ZM2.252 7.25a.75.75 0 0 1 0 1.5H.75a.75.75 0 0 1 0-1.5h1.502Z"/></svg>
+      Создание нового бота
+    </a>
+    <a href="#config-env"    class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0a8.2 8.2 0 0 1 .701.031C9.444.095 9.99.645 9.99.645s.544.55.819 1.288a8 8 0 0 1 0 4.133c-.275.738-.819 1.288-.819 1.288s-.546.55-1.29.614a8.2 8.2 0 0 1-1.402 0c-.744-.065-1.289-.614-1.289-.614s-.544-.55-.819-1.288a8 8 0 0 1 0-4.133c.275-.738.819-1.288.819-1.288S4.556.095 5.3.031A8.2 8.2 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z"/></svg>
+      .env
+    </a>
+    <a href="#config-agents" class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8Z"/></svg>
+      agents.json
+    </a>
+
+    <div class="nav-section-label">Архитектура</div>
+    <a href="#memory"        class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M1.543 7.25h2.733c.144-2.074.866-3.756 1.58-4.948.12-.197.237-.381.353-.552a6.506 6.506 0 0 0-4.666 5.5Zm1.733 1.5H1.543a6.506 6.506 0 0 0 4.666 5.5 11.13 11.13 0 0 1-.352-.552c-.715-1.192-1.437-2.874-1.581-4.948Zm1.504 0h6.44a9.637 9.637 0 0 1-1.02 3.867A9.006 9.006 0 0 1 8 14.228a9.006 9.006 0 0 1-2.2-1.61 9.637 9.637 0 0 1-1.02-3.868Zm.023-1.5h6.394a9.638 9.638 0 0 0-1.02-3.867A9.007 9.007 0 0 0 8 1.772a9.007 9.007 0 0 0-2.2 1.61 9.638 9.638 0 0 0-1.02 3.868Zm6.44 1.5c-.144 2.074-.866 3.756-1.58 4.948-.12.197-.232.381-.353.552a6.506 6.506 0 0 0 4.666-5.5h-2.733Zm1.733-1.5h-2.733c-.144-2.074-.866-3.756-1.58-4.948a11.738 11.738 0 0 0-.353-.552 6.506 6.506 0 0 1 4.666 5.5Z"/></svg>
+      Память
+    </a>
+    <a href="#pipeline"      class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8.878.392a1.75 1.75 0 0 0-1.756 0l-5.25 3.045A1.75 1.75 0 0 0 1 4.951v6.098c0 .624.332 1.2.872 1.514l5.25 3.045a1.75 1.75 0 0 0 1.756 0l5.25-3.045c.54-.313.872-.89.872-1.514V4.951c0-.624-.332-1.2-.872-1.514Z"/></svg>
+      Pipeline
+    </a>
+  </nav>
+
+  <!-- ── Main ───────────────────────────────────────────────────── -->
+  <main class="main">
+
+    <!-- OVERVIEW -->
+    <section class="section" id="overview">
+      <h1>ClaudeAgent</h1>
+      <p class="lead">Telegram-шлюз для автономных агентов на базе Claude Code SDK. Каждый агент — отдельный Telegram-бот с независимой памятью, настройками и сессиями.</p>
+
+      <div class="badges">
+        <span class="badge badge-green">
+          <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg>
+          Python 3.11+
+        </span>
+        <span class="badge badge-blue">
+          <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          aiogram 3.28+
+        </span>
+        <span class="badge badge-yellow">
+          <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor"><path d="M9.504.43a1.516 1.516 0 0 1 2.437 1.713L10.415 5.5h2.123c1.57 0 2.346 1.909 1.22 3.004l-7.34 7.142a1.249 1.249 0 0 1-.871.354h-.302a1.25 1.25 0 0 1-1.157-1.723L5.633 10.5H3.462c-1.57 0-2.346-1.909-1.22-3.004Z"/></svg>
+          ElevenLabs STT
+        </span>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-card">
+          <div class="info-card-icon">🤖</div>
+          <div class="info-card-title">Мульти-агент</div>
+          <div class="info-card-text">Несколько ботов в одном процессе, каждый — независимый агент</div>
+        </div>
+        <div class="info-card">
+          <div class="info-card-icon">🧠</div>
+          <div class="info-card-title">3-уровневая память</div>
+          <div class="info-card-text">HOT (24ч, hot.md) → WARM (14д) → COLD (cold.md + архивы по месяцам)</div>
+        </div>
+        <div class="info-card">
+          <div class="info-card-icon">🎙️</div>
+          <div class="info-card-title">Голос и файлы</div>
+          <div class="info-card-text">Голосовые → текст (ElevenLabs). Любые документы в data/inbox/</div>
+        </div>
+        <div class="info-card">
+          <div class="info-card-icon">⚡</div>
+          <div class="info-card-title">Streaming</div>
+          <div class="info-card-text">Пока агент думает, бот редактирует placeholder: активные инструменты, тудушки, сабагенты в реальном времени</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUICKSTART -->
+    <section class="section" id="quickstart">
+      <h2>Быстрый старт</h2>
+
+      <h3>1. Установка</h3>
+      <div class="cmd-example">
+        <strong>install.bat</strong> &nbsp;— запустить инсталлятор (создаёт .venv, ставит зависимости)
+      </div>
+
+      <h3>2. Настройка</h3>
+      <p>Отредактируйте <code>.env</code> (опционально — ElevenLabs, HikerAPI) и <code>config/agents.json</code>. Минимум — бот-токен в секции агента:</p>
+      <div class="cmd-example">config/agents.json &nbsp;→ <code>agents.&lt;name&gt;.telegram_bot_token</code></div>
+      <p style="font-size:13px;color:var(--text-muted);margin-top:6px">Альтернатива — путь к файлу с токеном через <code>telegram_bot_token_file</code>. Файл <code>config/agents.json</code> в <code>.gitignore</code> — токены не уйдут в репозиторий.</p>
+
+      <h3>3. Запуск</h3>
+      <div class="cmd-example">
+        <strong>start.bat</strong> &nbsp;— или&nbsp; <strong>python -m claude_agent</strong>
+      </div>
+
+      <div class="callout ok">
+        Claude вызывается через установленный <strong>Claude Code CLI</strong> (<code>claude</code> в PATH) — API-ключ Anthropic в <code>.env</code> не нужен. Войдите один раз: <code>claude login</code>
+      </div>
+    </section>
+
+    <!-- CMD BASIC -->
+    <section class="section" id="cmd-basic">
+      <h2>Основные команды</h2>
+
+      <div class="cmd-group">
+
+        <div class="cmd-card" data-cmd="/start">
+          <div class="cmd-header" onclick="toggleCard(this)">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-basic">Базовая</span>
+              <span class="cmd-code">/start</span>
+            </div>
+            <div class="cmd-desc">Приветствие и имя агента</div>
+            <button class="copy-btn" onclick="copyCmd(event,'/start')">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
+              Копировать
+            </button>
+            <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </div>
+          <div class="cmd-body">
+            <div class="cmd-detail">Выводит приветственное сообщение с именем текущего агента и подсказкой по командам.</div>
+          </div>
+        </div>
+
+        <div class="cmd-card" data-cmd="/help">
+          <div class="cmd-header" onclick="toggleCard(this)">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-basic">Базовая</span>
+              <span class="cmd-code">/help</span>
+            </div>
+            <div class="cmd-desc">Список всех команд</div>
+            <button class="copy-btn" onclick="copyCmd(event,'/help')">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
+              Копировать
+            </button>
+            <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </div>
+          <div class="cmd-body">
+            <div class="cmd-detail">Выводит полный список команд с кратким описанием каждой.</div>
+          </div>
+        </div>
+
+        <div class="cmd-card" data-cmd="/status">
+          <div class="cmd-header" onclick="toggleCard(this)">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-basic">Базовая</span>
+              <span class="cmd-code">/status</span>
+            </div>
+            <div class="cmd-desc">Сессия, память, активный ход</div>
+            <button class="copy-btn" onclick="copyCmd(event,'/status')">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
+              Копировать
+            </button>
+            <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </div>
+          <div class="cmd-body">
+            <div class="cmd-detail">
+              Показывает диагностику текущего состояния:
+              <div class="cmd-example">
+                <strong>amazon</strong><br>
+                chat: <code>289083021</code><br>
+                session: <code>a1b2c3d4…</code><br>
+                active: ⏳ yes<br>
+                HOT: 12 entries / 6 KB<br>
+                WARM: 48 KB<br>
+                COLD: 120 KB
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cmd-card" data-cmd="/stop">
+          <div class="cmd-header" onclick="toggleCard(this)">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-basic">Базовая</span>
+              <span class="cmd-code">/stop</span>
+            </div>
+            <div class="cmd-desc">Прервать текущий ход агента</div>
+            <button class="copy-btn" onclick="copyCmd(event,'/stop')">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
+              Копировать
+            </button>
+            <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </div>
+          <div class="cmd-body">
+            <div class="cmd-detail">Отменяет активный asyncio-таск (ход Клода). Агент отвечает <em>«⏹ Остановлено»</em>. Если активного хода нет — сообщает об этом.</div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- CMD MEMORY -->
+    <section class="section" id="cmd-memory">
+      <h2>Сессия и память</h2>
+
+      <div class="cmd-group">
+
+        <div class="cmd-card" data-cmd="/new">
+          <div class="cmd-header" onclick="toggleCard(this)">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-memory">Память</span>
+              <span class="cmd-code">/new</span>
+            </div>
+            <div class="cmd-desc">Новый разговор (очистить сессию)</div>
+            <button class="copy-btn" onclick="copyCmd(event,'/new')">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
+              Копировать
+            </button>
+            <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </div>
+          <div class="cmd-body">
+            <div class="cmd-detail">Сбрасывает <code>session_id</code> для текущего чата. Следующий ход начнёт чистый контекст Клода. Alias: <code>/reset</code></div>
+          </div>
+        </div>
+
+        <div class="cmd-card" data-cmd="/reset">
+          <div class="cmd-header" onclick="toggleCard(this)">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-memory">Память</span>
+              <span class="cmd-code">/reset</span>
+            </div>
+            <div class="cmd-desc">То же что /new</div>
+            <button class="copy-btn" onclick="copyCmd(event,'/reset')">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
+              Копировать
+            </button>
+            <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </div>
+          <div class="cmd-body">
+            <div class="cmd-detail">Полный алиас команды <code>/new</code> — делает то же самое.</div>
+          </div>
+        </div>
+
+        <div class="cmd-card" data-cmd="/createbot">
+          <div class="cmd-header" onclick="toggleCard(this)">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-basic">Bot Management</span>
+              <span class="cmd-code">/createbot &lt;name&gt;</span>
+            </div>
+            <div class="cmd-desc">Создать нового Telegram-бота и добавить его как агента в конфиг</div>
+            <button class="copy-btn" onclick="copyCmd(event,'/createbot ')">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
+              Копировать
+            </button>
+            <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </div>
+          <div class="cmd-body">
+            <div class="cmd-detail">
+              Использует <strong>Telegram Bot Management Mode</strong> (Bot API 9.6+). Работает только если у текущего бота включена опция «Bot Management Mode» в @BotFather.
+              <br><br>
+              <strong>Flow:</strong>
+              <ol style="margin:8px 0 0 18px;font-size:13px;color:var(--text-muted);line-height:1.8">
+                <li>Команда <code>/createbot my_helper</code> в ЛС бота</li>
+                <li>Бот генерирует deep link на BotFather и шлёт тебе</li>
+                <li>Тапаешь «Создать» в открывшемся диалоге</li>
+                <li>Бот ловит <code>Update.managed_bot</code> → достаёт токен → пишет новую секцию агента в <code>config/agents.json</code></li>
+                <li>Если бот нужен в группе:
+                  <ul style="margin:4px 0 0 18px">
+                    <li>Добавить бота в группу через «Add to group» в его профиле</li>
+                    <li>Отключить Privacy Mode: @BotFather → <code>/setprivacy</code> → <b>Disable</b> (иначе Telegram не шлёт боту обычные сообщения)</li>
+                    <li>Дописать <code>chat_id</code> в <code>allowlist_group_ids</code> агента</li>
+                  </ul>
+                </li>
+                <li><code>stop.bat</code> → <code>start.bat</code> — новый бот запускается</li>
+              </ol>
+              <br>
+              <strong>Дефолты безопасности нового агента:</strong>
+              <ul style="margin:4px 0 0 18px;font-size:13px;color:var(--text-muted);line-height:1.8">
+                <li><code>allowlist_user_ids: [creator_id]</code> — только создатель</li>
+                <li><code>allowlist_group_ids: []</code> — никаких групп</li>
+                <li><code>group_require_mention: true</code> — в группах только по @-mention</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="cmd-card" data-cmd="/compact">
+          <div class="cmd-header" onclick="toggleCard(this)">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-memory">Память</span>
+              <span class="cmd-code">/compact</span>
+            </div>
+            <div class="cmd-desc">Сжать память HOT → WARM → COLD вручную</div>
+            <button class="copy-btn" onclick="copyCmd(event,'/compact')">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
+              Копировать
+            </button>
+            <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </div>
+          <div class="cmd-body">
+            <div class="cmd-detail">
+              Принудительно запускает ротацию памяти (автоматически происходит по расписанию — в 05:00 UTC). Выводит счётчики:
+              <div class="cmd-example">
+                📦 Сжатие выполнено.<br>
+                HOT→WARM: 14<br>
+                WARM→COLD: 3<br>
+                archive: 1
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- CMD MEDIA -->
+    <section class="section" id="cmd-media">
+      <h2>Медиа и файлы</h2>
+      <p>Команды не нужны — боt обрабатывает медиа автоматически при получении.</p>
+
+      <div class="cmd-group">
+
+        <div class="cmd-card">
+          <div class="cmd-header" onclick="toggleCard(this)">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-media">Авто</span>
+              <span class="cmd-code">🎙️ Голосовое / Аудио</span>
+            </div>
+            <div class="cmd-desc">Транскрибируется через ElevenLabs Scribe v2</div>
+            <button class="copy-btn" style="pointer-events:none;opacity:.4">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
+              —
+            </button>
+            <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </div>
+          <div class="cmd-body">
+            <div class="cmd-detail">
+              Голосовые и аудиосообщения скачиваются, отправляются в ElevenLabs Scribe v2 на транскрипцию. Результат идёт в агента как обычный текст. Если <code>voice_show_transcript: true</code> — бот сначала отправляет текст транскрипции курсивом.
+              <div class="callout warn" style="margin-top:12px">
+                Требует <code>ELEVENLABS_API_KEY</code> в <code>.env</code>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="cmd-header" onclick="toggleCard(this)">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-media">Авто</span>
+              <span class="cmd-code">📎 Документы / Файлы</span>
+            </div>
+            <div class="cmd-desc">Сохраняются в workspace/inbox/</div>
+            <button class="copy-btn" style="pointer-events:none;opacity:.4">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
+              —
+            </button>
+            <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </div>
+          <div class="cmd-body">
+            <div class="cmd-detail">
+              Любой файл (.md, .py, .pdf, .zip, фото-как-документ и т.д.) скачивается в <code>&lt;workspace&gt;/inbox/&lt;timestamp&gt;_&lt;filename&gt;</code>. Агент видит путь через метаданные и может читать файл инструментами (<code>Read</code>, <code>Bash</code>).
+              <br><br>Лимит Telegram Bot API: <strong>20 MB</strong>.
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- MCP -->
+    <section class="section" id="mcp">
+      <h2>MCP-серверы</h2>
+      <p>Model Context Protocol (MCP) — механизм, позволяющий агенту вызывать внешние инструменты по JSON-RPC 2.0 поверх stdio. Gateway запускает MCP-процесс как дочерний и передаёт его в Claude SDK.</p>
+
+      <h3 style="font-size:1rem;font-weight:600;margin:24px 0 12px;color:var(--text)">Встроенный сервер: <code>telegram_sender</code></h3>
+      <p>Позволяет агенту отправлять файлы напрямую в Telegram без написания вспомогательных скриптов. Бот-токен инжектируется автоматически через env-переменную.</p>
+
+      <div class="cmd-group">
+
+        <div class="cmd-card">
+          <div class="cmd-header" onclick="toggleCard(this)">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-info">MCP</span>
+              <span class="cmd-code">telegram_send_file</span>
+            </div>
+            <div class="cmd-desc">Отправить файл в Telegram-чат</div>
+            <button class="copy-btn" onclick="copyText(this,'telegram_send_file(path=&quot;/abs/path/file.pdf&quot;, chat_id=&quot;-1001234567890&quot;, thread_id=&quot;18&quot;)')">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
+            </button>
+            <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </div>
+          <div class="cmd-body">
+            <div class="cmd-detail">
+              <strong>Параметры:</strong>
+              <table class="cfg-table" style="margin-top:10px">
+                <thead><tr><th>Параметр</th><th>Обязателен</th><th>Описание</th></tr></thead>
+                <tbody>
+                  <tr><td><code>path</code></td><td>✅</td><td>Абсолютный путь к файлу</td></tr>
+                  <tr><td><code>chat_id</code></td><td>✅</td><td>ID чата из метаданных сообщения</td></tr>
+                  <tr><td><code>thread_id</code></td><td>—</td><td>ID топика форум-группы (если есть)</td></tr>
+                  <tr><td><code>caption</code></td><td>—</td><td>Подпись под файлом</td></tr>
+                </tbody>
+              </table>
+              <div class="callout info" style="margin-top:14px">
+                <strong>Логика отправки:</strong> файлы с расширениями <code>.jpg .png .gif .webp</code> отправляются как фото (inline-превью), всё остальное — как документ. Лимит: <strong>50 MB</strong>.
+              </div>
+              <strong style="display:block;margin-top:14px">Как агент использует инструмент:</strong>
+              <pre style="margin-top:8px;background:var(--bg-alt);border:1px solid var(--border);border-radius:8px;padding:14px;font-size:.8rem;overflow-x:auto"><code># 1. Агент создаёт файл через Write/Bash
+# 2. Вызывает MCP-инструмент напрямую — без скриптов
+
+telegram_send_file(
+    path="/abs/path/report.pdf",
+    chat_id="-1003716085765",
+    thread_id="18",
+    caption="Отчёт готов"
+)</code></pre>
+              <div class="callout warn" style="margin-top:12px">
+                <code>chat_id</code> и <code>thread_id</code> всегда видны агенту в метаданных входящего сообщения:<br>
+                <code>[Forum topic: thread_id=18, chat_id=-1003716085765]</code>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <h3 style="font-size:1rem;font-weight:600;margin:28px 0 12px;color:var(--text)">Подключение сервера в agents.json</h3>
+      <pre style="background:var(--bg-alt);border:1px solid var(--border);border-radius:8px;padding:14px;font-size:.8rem;overflow-x:auto"><code>{
+  "agents": {
+    "my-agent": {
+      "mcp_servers": ["telegram_sender"]
+    }
+  }
+}</code></pre>
+
+      <h3 style="font-size:1rem;font-weight:600;margin:28px 0 12px;color:var(--text)">Добавить собственный MCP-сервер</h3>
+      <p>Зарегистрируй сервер в <code>src/claude_agent/tools/mcp_setup.py</code> — в словаре <code>_REGISTRY</code>:</p>
+      <pre style="background:var(--bg-alt);border:1px solid var(--border);border-radius:8px;padding:14px;font-size:.8rem;overflow-x:auto"><code>_REGISTRY: dict[str, dict] = {
+    "my_server": {
+        "command": "node",
+        "args": ["/path/to/server.js"],
+        # "env": {"MY_KEY": "value"},  # опционально
+    },
+}</code></pre>
+      <p style="margin-top:10px">После добавления ссылайся на сервер по имени в <code>mcp_servers</code> агента.</p>
+
+    </section>
+
+    <!-- CREATE NEW BOT -->
+    <section class="section" id="create-bot">
+      <h2>Создание нового бота</h2>
+      <p>Полный гайд по созданию нового агента-бота через <code>/createbot</code>. Использует <strong>Telegram Bot Management Mode</strong> (Bot API 9.6+) — менеджер-бот сам создаёт нового бота через @BotFather от имени пользователя.</p>
+
+      <div class="callout" style="margin:14px 0">
+        <strong>Предусловие</strong> — у главного бота должна быть включена опция <b>«Bot Management Mode»</b>:
+        @BotFather → выбери своего бота → <b>Bot Management Mode</b> → ON. Без этого <code>/createbot</code> вернёт ошибку «Bot Management Mode не включён».
+      </div>
+
+      <h3>Шаг 1 — вызвать команду</h3>
+      <p>В <strong>личке</strong> главного бота (в группах команда не работает):</p>
+      <pre><code>/createbot research_helper</code></pre>
+      <p>Имя — 3–30 символов латиницы/цифр/подчёркиваний. Бот пришлёт deep link на @BotFather.</p>
+
+      <h3>Шаг 2 — подтвердить в Telegram</h3>
+      <p>Тапаешь по ссылке → открывается диалог @BotFather с предзаполненным именем и suggested username → жмёшь <b>«Создать»</b>.</p>
+      <p>После этого:</p>
+      <ul>
+        <li>Bot Management API триггерит <code>Update.managed_bot</code> в нашем боте</li>
+        <li>Handler вытаскивает токен через <code>get_managed_bot_token()</code></li>
+        <li>В <code>config/agents.json</code> добавляется новая секция агента (с автоматическим бэкапом старого файла)</li>
+        <li>Главный бот отвечает в личке с инструкцией что делать дальше</li>
+      </ul>
+
+      <h3>Шаг 3 — добавить бота в нужные группы</h3>
+      <p>Telegram физически не шлёт боту сообщения из чатов, где его нет как member'а. Открой профиль <code>@<имя_бота></code> → <b>«Add to group»</b> → выбери чат.</p>
+
+      <h3 style="color:var(--red)">Шаг 3.5 — отключить Privacy Mode (критично для групп)</h3>
+      <div class="callout" style="margin:8px 0">
+        Без этого шага бот НЕ увидит ни обычные сообщения, ни даже <code>@-mentions</code> в группе. Telegram фильтрует апдейты на своей стороне до того как они дойдут до polling'а.
+      </div>
+      <ol>
+        <li>Открой @BotFather → <code>/setprivacy</code></li>
+        <li>Выбери <code>@<имя_нового_бота></code></li>
+        <li>Жми <b>Disable</b></li>
+      </ol>
+      <p><strong>⚠️ Важно:</strong> после изменения privacy mode <strong>удали бота из группы и добавь обратно</strong> — Telegram кэширует права per-chat, изменение не применится к существующим членствам.</p>
+      <p>Альтернатива — сделать бота админом группы (admins видят всё независимо от privacy mode). Но обычно проще отключить privacy.</p>
+
+      <h3>Шаг 4 — открыть allowlist для группы</h3>
+      <p>По умолчанию новый агент создаётся с <code>allowlist_group_ids: []</code> — изоляция, никаких групп. Если бот нужен в группе, допиши <code>chat_id</code>:</p>
+      <pre><code>{
+  "agents": {
+    "research_helper": {
+      ...
+      "allowlist_group_ids": [-1003716085765]
+    }
+  }
+}</code></pre>
+      <p><strong>Публичные чаты (open groups)</strong>: если бот должен отвечать ВСЕМ участникам, а не только allowlisted (например, в большом коммьюнити-чате на 400 человек) — добавь chat_id в <code>open_group_ids</code> (должен быть подмножеством <code>allowlist_group_ids</code>):</p>
+      <pre><code>{
+  "agents": {
+    "research_helper": {
+      ...
+      "allowlist_group_ids": [-1003716085765],
+      "open_group_ids":      [-1003716085765]
+    }
+  }
+}</code></pre>
+      <p>В open-группах <strong>@-mention форсируется автоматически</strong> (даже если <code>group_require_mention=false</code>) — иначе бот спамил бы на каждое сообщение.</p>
+
+      <h3>Шаг 5 — (опционально) отредактировать identity нового агента</h3>
+      <p>При создании автоматически сгенерирован файл <code>workspaces/&lt;имя&gt;/CLAUDE.md</code> с минимальной заготовкой. Он содержит <code>@../../CLAUDE.md</code> (подтягивает базовые правила) + раздел «Роль». Можешь отредактировать его руками — описать специализацию, тон, инструменты. Не обязательно, но полезно.</p>
+
+      <h3>Шаг 6 — перезапустить gateway</h3>
+      <pre><code>restart.bat</code></pre>
+      <p>Или вручную: <code>stop.bat</code> → <code>start.bat</code>. Новый агент стартует своим бот-токеном и начнёт принимать сообщения.</p>
+
+      <h3>Структура per-agent workspace</h3>
+      <p>Каждый агент живёт в отдельной папке. Память (HOT/WARM/COLD) и inbox изолированы:</p>
+      <pre><code>workspaces/
+└── &lt;agent_name&gt;/
+    ├── CLAUDE.md                 # identity (@-includes root CLAUDE.md + per-agent specifics)
+    └── data/
+        ├── memory/
+        │   ├── hot.md            # rolling 24h, @-included в CLAUDE.md
+        │   ├── warm.md           # 14 дней, @-included в CLAUDE.md
+        │   ├── cold.md           # WARM-секции старше 14 дней (Клод читает по требованию)
+        │   └── archive/
+        │       └── YYYY-MM.md    # помесячные архивы (когда cold.md > 5 KB)
+        └── inbox/                # скачанные файлы (фото, документы)</code></pre>
+      <p>Корневой <code>CLAUDE.md</code> содержит общие правила (gateway, users, топики) и подтягивается через <code>@../../CLAUDE.md</code> в каждом per-agent CLAUDE.md. Меняешь общую часть в одном месте — обновляется для всех агентов.</p>
+
+      <h3>Безопасные дефолты нового агента</h3>
+      <table class="cfg-table">
+        <thead><tr><th>Поле</th><th>Значение</th><th>Зачем</th></tr></thead>
+        <tbody>
+          <tr><td><code>allowlist_user_ids</code></td><td><code>[creator_id]</code></td><td>Только тот кто создал бота</td></tr>
+          <tr><td><code>allowlist_group_ids</code></td><td><code>[]</code></td><td>Изолирован от групп, открывается явно</td></tr>
+          <tr><td><code>open_group_ids</code></td><td><code>[]</code></td><td>Нет публичных групп. Добавляй сюда только сознательно — это открывает доступ всем в чате</td></tr>
+          <tr><td><code>group_require_mention</code></td><td><code>true</code></td><td>В группах только по @-mention, не спамит на каждое сообщение</td></tr>
+          <tr><td><code>permission_mode</code></td><td><code>bypassPermissions</code></td><td>Полная автономия инструментов (Read/Write/Bash без подтверждений)</td></tr>
+          <tr><td><code>model</code></td><td><code>claude-sonnet-4-6</code></td><td>Балансcost vs качество — можно поменять руками</td></tr>
+          <tr><td><code>workspace</code></td><td><code>workspaces/&lt;name&gt;</code></td><td>Per-agent папка с собственным CLAUDE.md и data/{memory,inbox}. Создаётся автоматически при <code>/createbot</code></td></tr>
+        </tbody>
+      </table>
+
+      <h3>Ограничения Bot Management API</h3>
+      <ul>
+        <li>Лимит: <b>20 ботов</b> на Telegram-аккаунт (40 c Telegram Premium)</li>
+        <li>Создание всегда требует подтверждения пользователя через UI — нельзя автоматизировать на 100%</li>
+        <li>Управлять можно <b>только</b> ботами созданными через эту фичу. Боты созданные ранее обычным способом — не подцепятся</li>
+        <li>Изменение аватарки/имени/описания бота через manager API недоступно — только через токен самого нового бота</li>
+        <li>Удаление управляемого бота через API недоступно — только в @BotFather вручную</li>
+      </ul>
+    </section>
+
+    <!-- CONFIG ENV -->
+    <section class="section" id="config-env">
+      <h2>Конфигурация: .env</h2>
+
+      <p>Готовый шаблон (содержимое <code>.env.example</code>) — скопируй и положи в <code>.env</code> в корне проекта:</p>
+
+      <div class="code-block-wrap">
+        <button class="code-copy-btn" onclick="copyCodeBlock(this)">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
+          Копировать
+        </button>
+<pre><code># =====================================================================
+# ClaudeAgent .env
+# =====================================================================
+#
+# Claude НЕ требует здесь ключа: gateway вызывает Claude через
+# установленный Claude Code CLI (`claude` в PATH), который уже
+# залогинен под вашей подпиской. Если CLI не установлен или
+# не залогинен — install.bat это проверит.
+# =====================================================================
+
+# ElevenLabs (Scribe v2 — распознавание голосовых)
+ELEVENLABS_API_KEY=
+
+# HikerAPI (Instagram данные через ig.py)
+HIKERAPI_KEY=
+
+# Опционально: путь до конфига агентов (по умолчанию config/agents.json)
+# AGENTS_CONFIG=config/agents.json
+
+# Уровень логирования: DEBUG / INFO / WARNING / ERROR
+LOG_LEVEL=INFO
+</code></pre>
+      </div>
+
+      <h3>Описание переменных</h3>
+
+      <table class="cfg-table">
+        <thead>
+          <tr>
+            <th>Переменная</th>
+            <th>Описание</th>
+            <th>По умолчанию</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="cfg-key">ELEVENLABS_API_KEY</span></td>
+            <td>API-ключ ElevenLabs для транскрипции голосовых</td>
+            <td><span class="cfg-default">""</span></td>
+          </tr>
+          <tr>
+            <td><span class="cfg-key">HIKERAPI_KEY</span></td>
+            <td>API-ключ HikerAPI для Instagram-данных (через <code>ig.py</code>)</td>
+            <td><span class="cfg-default">""</span></td>
+          </tr>
+          <tr>
+            <td><span class="cfg-key">LOG_LEVEL</span></td>
+            <td>Уровень логирования: DEBUG / INFO / WARNING / ERROR</td>
+            <td><span class="cfg-default">INFO</span></td>
+          </tr>
+          <tr>
+            <td><span class="cfg-key">AGENTS_CONFIG</span></td>
+            <td>Путь к конфигу агентов</td>
+            <td><span class="cfg-default">config/agents.json</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- CONFIG AGENTS -->
+    <section class="section" id="config-agents">
+      <h2>Конфигурация: agents.json</h2>
+
+      <p>Готовый шаблон — скопируй в <code>config/agents.json</code>, замени токен и нужные ID. Описание каждого поля — в таблицах ниже. Полный пример с inline-комментариями (ключи <code>_doc_*</code>, парсер их игнорирует) лежит рядом в <code>config/agents.json.example</code>.</p>
+
+      <div class="code-block-wrap">
+        <button class="code-copy-btn" onclick="copyCodeBlock(this)">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
+          Копировать
+        </button>
+<pre><code>{
+  "gateway": {
+    "allowlist_user_ids": [],
+    "allowlist_group_ids": [],
+    "webhook_enabled": false,
+    "webhook_port": 9090
+  },
+  "agents": {
+    "my-agent": {
+      "enabled": true,
+      "telegram_bot_token": "PUT_YOUR_BOT_TOKEN_HERE",
+      "workspace": ".",
+      "model": "claude-sonnet-4-6",
+      "timeout_sec": 300,
+      "streaming_mode_private": "progress",
+      "streaming_mode_group": "progress",
+      "system_reminder_private": "",
+      "system_reminder_group": "",
+      "agent_names": ["my-agent-bot"],
+      "group_require_mention": true,
+      "voice_show_transcript": false,
+      "topic_routing": {},
+      "allowlist_user_ids": null,
+      "allowlist_group_ids": null,
+      "open_group_ids": [],
+      "mcp_servers": ["telegram_sender"],
+      "permission_mode": "acceptEdits",
+      "allowed_tools": [],
+      "disallowed_tools": [],
+      "env": {}
+    }
+  }
+}
+</code></pre>
+      </div>
+
+      <h3>Блок gateway</h3>
+      <table class="cfg-table">
+        <thead><tr><th>Поле</th><th>Описание</th><th>Пример</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="cfg-key">allowlist_user_ids</span></td>
+            <td>ID пользователей, которым разрешён доступ</td>
+            <td><span class="cfg-default">[289083021]</span></td>
+          </tr>
+          <tr>
+            <td><span class="cfg-key">allowlist_group_ids</span></td>
+            <td>ID групп/каналов, которым разрешён доступ</td>
+            <td><span class="cfg-default">[-1001234567]</span></td>
+          </tr>
+          <tr>
+            <td><span class="cfg-key">webhook_enabled</span></td>
+            <td>Режим webhook вместо long-polling</td>
+            <td><span class="cfg-default">false</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Блок agents.&lt;name&gt;</h3>
+      <table class="cfg-table">
+        <thead><tr><th>Поле</th><th>Описание</th><th>Тип / дефолт</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="cfg-key">telegram_bot_token</span></td>
+            <td>Токен бота напрямую в JSON. <code>config/agents.json</code> в .gitignore — безопасно.</td>
+            <td><span class="cfg-default">string</span></td>
+          </tr>
+          <tr>
+            <td><span class="cfg-key">telegram_bot_token_file</span></td>
+            <td>Альтернатива: путь к файлу с токеном (для деплоев со внешним секрет-менеджером)</td>
+            <td><span class="cfg-default">string</span></td>
+          </tr>
+          <tr>
+            <td><span class="cfg-key">workspace</span></td>
+            <td>Рабочая директория агента (Claude Code CWD)</td>
+            <td><span class="cfg-default">string</span></td>
+          </tr>
+          <tr>
+            <td><span class="cfg-key">model</span></td>
+            <td>Модель Claude</td>
+            <td><span class="cfg-default">claude-sonnet-4-6</span></td>
+          </tr>
+          <tr>
+            <td><span class="cfg-key">streaming_mode_private</span></td>
+            <td>Режим стриминга в личке: <code>off</code> / <code>progress</code> / <code>live</code></td>
+            <td><span class="cfg-default">progress</span></td>
+          </tr>
+          <tr>
+            <td><span class="cfg-key">streaming_mode_group</span></td>
+            <td>Режим стриминга в группе</td>
+            <td><span class="cfg-default">off</span></td>
+          </tr>
+          <tr>
+            <td><span class="cfg-key">permission_mode</span></td>
+            <td><code>acceptEdits</code> / <code>bypassPermissions</code> / <code>default</code></td>
+            <td><span class="cfg-default">acceptEdits</span></td>
+          </tr>
+          <tr>
+            <td><span class="cfg-key">group_require_mention</span></td>
+            <td>В группах реагировать только на упоминание бота</td>
+            <td><span class="cfg-default">true</span></td>
+          </tr>
+          <tr>
+            <td><span class="cfg-key">voice_show_transcript</span></td>
+            <td>Отправлять транскрипт голосового перед ответом</td>
+            <td><span class="cfg-default">false</span></td>
+          </tr>
+          <tr>
+            <td><span class="cfg-key">mcp_servers</span></td>
+            <td>Список MCP-серверов для агента</td>
+            <td><span class="cfg-default">[]</span></td>
+          </tr>
+          <tr>
+            <td><span class="cfg-key">allowlist_user_ids</span></td>
+            <td>Per-agent allowlist пользователей. Если <code>null</code> — наследуется gateway. Если <code>[]</code> — никто не имеет доступа. Полезно для изоляции новых ботов.</td>
+            <td><span class="cfg-default">null</span></td>
+          </tr>
+          <tr>
+            <td><span class="cfg-key">allowlist_group_ids</span></td>
+            <td>Per-agent allowlist групп. Аналогично <code>allowlist_user_ids</code>.</td>
+            <td><span class="cfg-default">null</span></td>
+          </tr>
+          <tr>
+            <td><span class="cfg-key">open_group_ids</span></td>
+            <td>Подмножество <code>allowlist_group_ids</code> — группы где бот отвечает ВСЕМ (без проверки user-allowlist). Используй для публичных чатов с большим числом участников. В open-группах @-mention форсируется обязательно.</td>
+            <td><span class="cfg-default">[]</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- MEMORY -->
+    <section class="section" id="memory">
+      <h2>Архитектура памяти</h2>
+
+      <p>Все три уровня — обычные markdown-файлы в <code>workspaces/&lt;agent&gt;/data/memory/</code>. HOT и WARM подключаются к промпту агента через <code>@-include</code> в его <code>CLAUDE.md</code> — Клод видит их как часть system context, без явных вызовов <code>Read</code>.</p>
+
+      <div class="timeline">
+        <div class="tl-item tl-hot">
+          <div class="tl-name">🔴 HOT — <code>data/memory/hot.md</code></div>
+          <div class="tl-meta">Последние 24 часа. Каждый ход — секция с timestamp / chat_id / source_tag + user_text + agent_text. Каждая сторона обрезается до 600 символов. Ротируется в WARM ежедневно в <strong>05:00 UTC</strong> (или вручную через <code>/compact</code>).</div>
+        </div>
+        <div class="tl-item tl-warm">
+          <div class="tl-name">🟡 WARM — <code>data/memory/warm.md</code></div>
+          <div class="tl-meta">До 14 дней. Сжатые однострочники <code>HH:MM [tag] user → agent</code>, сгруппированные по датам. Ротируется в COLD ежедневно в <strong>04:30 UTC</strong>.</div>
+        </div>
+        <div class="tl-item tl-cold">
+          <div class="tl-name">🔵 COLD — <code>data/memory/cold.md</code> + <code>data/memory/archive/YYYY-MM.md</code></div>
+          <div class="tl-meta">Долгосрочный архив. WARM-секции старше 14 дней дописываются в <code>cold.md</code>. Когда файл превышает <strong>5 KB</strong>, ежедневный джоб в 21:00 UTC переносит весь контент в помесячный архив <code>archive/YYYY-MM.md</code> и обнуляет <code>cold.md</code>. Архивы не подключаются автоматически — Клод читает их через <code>Read</code> по необходимости.</div>
+        </div>
+      </div>
+
+      <h3>Расписание ротации (APScheduler, UTC)</h3>
+      <table class="cfg-table">
+        <thead><tr><th>Время</th><th>Джоб</th><th>Что делает</th></tr></thead>
+        <tbody>
+          <tr><td><code>04:30</code></td><td><code>rotate_warm_to_cold</code></td><td>WARM-секции старше 14 дней → COLD, чистит WARM</td></tr>
+          <tr><td><code>05:00</code></td><td><code>trim_hot_to_warm</code></td><td>HOT-записи старше 24ч → WARM, чистит HOT</td></tr>
+          <tr><td><code>21:00</code></td><td><code>archive_cold</code></td><td>COLD &gt; 5 KB → <code>archive/YYYY-MM.md</code>, обнуляет COLD</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout info">
+        <strong>Историческая заметка.</strong> HOT раньше жил в SQLite, но Claude Code не подцепляет SQLite через <code>@-include</code> — слой памяти был фактически мёртвым. С переходом на markdown HOT/WARM подключаются нативно через <code>@data/memory/hot.md</code> и <code>@data/memory/warm.md</code> в per-agent <code>CLAUDE.md</code>.
+      </div>
+    </section>
+
+    <!-- PIPELINE -->
+    <section class="section" id="pipeline">
+      <h2>Pipeline обработки сообщения</h2>
+
+      <div class="timeline">
+        <div class="tl-item tl-hot">
+          <div class="tl-name">1. AllowlistMiddleware</div>
+          <div class="tl-meta">Проверяет user_id и chat_id. В группах — требует @упоминания (если <code>group_require_mention: true</code>). Непрошедшие фильтр — дропаются.</div>
+        </div>
+        <div class="tl-item tl-hot">
+          <div class="tl-name">2. Handler (text / voice / document)</div>
+          <div class="tl-meta">Voice: скачивает → транскрибирует → текст. Document: скачивает в inbox/. Text: берёт напрямую.</div>
+        </div>
+        <div class="tl-item tl-warm">
+          <div class="tl-name">3. PerChatQueue</div>
+          <div class="tl-meta">Ставит работу в очередь. Для каждого chat_id — строго последовательное выполнение. Предотвращает гонки при параллельных сообщениях.</div>
+        </div>
+        <div class="tl-item tl-warm">
+          <div class="tl-name">4. compose_prompt</div>
+          <div class="tl-meta">Собирает текст пользовательского сообщения: forum topic → forward prefix → reply block → links → attachments → user text. HOT/WARM подключены к Клоду нативно через <code>@-include</code> в per-agent <code>CLAUDE.md</code> — отдельно в prompt не инжектятся.</div>
+        </div>
+        <div class="tl-item tl-cold">
+          <div class="tl-name">5. run_turn (Claude Code SDK)</div>
+          <div class="tl-meta">Запускает ход Claude. Стримит события: tool calls, thinking, todos, subagents. Cancellable через <code>/stop</code>. Результат: (response text, new session_id).</div>
+        </div>
+        <div class="tl-item tl-cold">
+          <div class="tl-name">6. send_response + send_written_files</div>
+          <div class="tl-meta">Отправляет ответ. Файлы из workspace отправляются как документы только если <code>auto_send_written_files: true</code> в конфиге агента (по умолчанию выключено).</div>
+        </div>
+        <div class="tl-item tl-cold">
+          <div class="tl-name">7. HOT memory (async)</div>
+          <div class="tl-meta">Не блокируя ответ: дозаписывает диалог в <code>data/memory/hot.md</code> новой секцией.</div>
+        </div>
+      </div>
+
+      <div class="callout" style="margin-top:24px">
+        <strong>Streaming progress</strong> — пока Claude думает, бот редактирует placeholder-сообщение: показывает время, активные инструменты, тудушки и сабагентов в реальном времени.
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  // ── Copy button ─────────────────────────────────────────────────
+  function copyCmd(e, text) {
+    e.stopPropagation();
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = e.currentTarget;
+      btn.classList.add('copied');
+      btn.innerHTML = `
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg>
+        Скопировано`;
+      setTimeout(() => {
+        btn.classList.remove('copied');
+        btn.innerHTML = `
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
+          Копировать`;
+      }, 1800);
+    });
+  }
+
+  // ── Expand card ─────────────────────────────────────────────────
+  function toggleCard(header) {
+    header.closest('.cmd-card').classList.toggle('expanded');
+  }
+
+  // ── Copy entire code block ─────────────────────────────────────
+  function copyCodeBlock(btn) {
+    const wrap = btn.closest('.code-block-wrap');
+    const code = wrap.querySelector('pre code');
+    if (!code) return;
+    const text = code.innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.classList.add('copied');
+      const original = btn.innerHTML;
+      btn.innerHTML = `
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/></svg>
+        Скопировано`;
+      setTimeout(() => {
+        btn.classList.remove('copied');
+        btn.innerHTML = original;
+      }, 1800);
+    });
+  }
+
+  // ── Mobile nav ──────────────────────────────────────────────────
+  const sidebar  = document.getElementById('sidebar');
+  const overlay  = document.getElementById('overlay');
+  const navToggle = document.getElementById('navToggle');
+
+  navToggle.addEventListener('click', () => {
+    sidebar.classList.toggle('open');
+    overlay.classList.toggle('show');
+  });
+  overlay.addEventListener('click', () => {
+    sidebar.classList.remove('open');
+    overlay.classList.remove('show');
+  });
+
+  // Close on nav link click (mobile)
+  sidebar.querySelectorAll('.nav-link').forEach(link => {
+    link.addEventListener('click', () => {
+      sidebar.classList.remove('open');
+      overlay.classList.remove('show');
+    });
+  });
+
+  // ── Active nav link on scroll ────────────────────────────────────
+  const sections = document.querySelectorAll('.section');
+  const navLinks = document.querySelectorAll('.nav-link');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.id;
+        navLinks.forEach(link => {
+          link.classList.toggle('active', link.getAttribute('href') === '#' + id);
+        });
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+
+  sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>
