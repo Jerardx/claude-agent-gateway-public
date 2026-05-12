@@ -8,7 +8,7 @@ loaded via @include, so the memory layer was effectively dead.
 
 Section format (one per turn, separated by `---`):
 
-    ## 2026-05-11T16:30:15Z | chat=-1003716085765 | own_text
+    ## 2026-05-11T16:30:15Z | chat=-1001234567890 | own_text
     **User:** ...
 
     **Agent:** ...
@@ -37,7 +37,7 @@ _HEADER_PREAMBLE = (
     "Sections older than 24h are rotated into WARM by `trim_hot_to_warm`.\n\n"
 )
 # Match a section header like:
-#   ## 2026-05-11T16:30:15Z | chat=-1003716085765 | own_text
+#   ## 2026-05-11T16:30:15Z | chat=-1001234567890 | own_text
 _HEADER_RE = re.compile(
     r"^## (?P<ts>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z) \| chat=(?P<chat>-?\d+) \| (?P<tag>\S+)\s*$",
     re.MULTILINE,

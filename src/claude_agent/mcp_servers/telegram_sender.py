@@ -44,7 +44,7 @@ TOOLS = [
                     "type": "string",
                     "description": (
                         "Telegram chat_id from the inbound message context "
-                        "(e.g. '-1003716085765'). Always present in [Forum topic: …] metadata."
+                        "(e.g. '-1001234567890'). Always present in [Forum topic: …] metadata."
                     ),
                 },
                 "thread_id": {

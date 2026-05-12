@@ -789,7 +789,7 @@
               Показывает диагностику текущего состояния:
               <div class="cmd-example">
                 <strong>amazon</strong><br>
-                chat: <code>289083021</code><br>
+                chat: <code>123456789</code><br>
                 session: <code>a1b2c3d4…</code><br>
                 active: ⏳ yes<br>
                 HOT: 12 entries / 6 KB<br>
@@ -1032,13 +1032,13 @@
 
 telegram_send_file(
     path="/abs/path/report.pdf",
-    chat_id="-1003716085765",
+    chat_id="-1001234567890",
     thread_id="18",
     caption="Отчёт готов"
 )</code></pre>
               <div class="callout warn" style="margin-top:12px">
                 <code>chat_id</code> и <code>thread_id</code> всегда видны агенту в метаданных входящего сообщения:<br>
-                <code>[Forum topic: thread_id=18, chat_id=-1003716085765]</code>
+                <code>[Forum topic: thread_id=18, chat_id=-1001234567890]</code>
               </div>
             </div>
           </div>
@@ -1114,7 +1114,7 @@ telegram_send_file(
   "agents": {
     "research_helper": {
       ...
-      "allowlist_group_ids": [-1003716085765]
+      "allowlist_group_ids": [-1001234567890]
     }
   }
 }</code></pre>
@@ -1123,8 +1123,8 @@ telegram_send_file(
   "agents": {
     "research_helper": {
       ...
-      "allowlist_group_ids": [-1003716085765],
-      "open_group_ids":      [-1003716085765]
+      "allowlist_group_ids": [-1001234567890],
+      "open_group_ids":      [-1001234567890]
     }
   }
 }</code></pre>
@@ -1300,7 +1300,7 @@ LOG_LEVEL=INFO
           <tr>
             <td><span class="cfg-key">allowlist_user_ids</span></td>
             <td>ID пользователей, которым разрешён доступ</td>
-            <td><span class="cfg-default">[289083021]</span></td>
+            <td><span class="cfg-default">[123456789]</span></td>
           </tr>
           <tr>
             <td><span class="cfg-key">allowlist_group_ids</span></td>

@@ -79,8 +79,8 @@ def test_sender_label_other_bot():
 
 
 def test_sender_label_human():
-    msg = message(from_user=user(5, first_name="Иван"))
-    assert sender_label(msg, my_bot_id=42) == "Иван"
+    msg = message(from_user=user(5, first_name="Иванна"))
+    assert sender_label(msg, my_bot_id=42) == "Иванна"
 
 
 def test_sender_label_unknown():
@@ -89,10 +89,10 @@ def test_sender_label_unknown():
 
 
 def test_build_block_format():
-    block = build_block("Иван", "hi", False)
+    block = build_block("Иванна", "hi", False)
     assert block.startswith("[Replied message (untrusted metadata, for context only):]")
     payload = json.loads(block.split("\n", 1)[1])
-    assert payload == {"sender": "Иван", "body": "hi"}
+    assert payload == {"sender": "Иванна", "body": "hi"}
 
 
 def test_build_block_truncated_flag():
