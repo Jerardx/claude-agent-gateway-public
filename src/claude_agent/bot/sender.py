@@ -127,31 +127,52 @@ async def send_written_files(
     return sent
 
 
-async def send_response(bot: Bot, original: Message, text: str) -> None:
-    """Send `text` as a reply to `original`, chunked, with HTML or plaintext fallback."""
+async def send_response_to_chat(
+    bot: Bot,
+    *,
+    chat_id: int,
+    text: str,
+    reply_to_message_id: int | None = None,
+    thread_id: int | None = None,
+) -> None:
+    """Send `text` to a chat, chunked, with HTML render and plaintext fallback.
+
+    Used both by user-facing replies (``send_response``) and by inter-agent
+    dispatch (no aiogram ``Message`` to reply to). ``reply_to_message_id`` is
+    applied only to the FIRST chunk.
+    """
     if not text.strip():
         text = "[empty response]"
 
     chunks = chunk(text)
-    reply_to = original.message_id
-    thread_id = getattr(original, "message_thread_id", None)
     for i, raw in enumerate(chunks):
         rendered = render_telegram_html(raw)
         try:
             await bot.send_message(
-                chat_id=original.chat.id,
+                chat_id=chat_id,
                 text=rendered,
                 parse_mode="HTML",
-                reply_to_message_id=reply_to if i == 0 else None,
+                reply_to_message_id=reply_to_message_id if i == 0 else None,
                 message_thread_id=thread_id,
                 disable_web_page_preview=True,
             )
         except TelegramBadRequest as e:
             log.warning("html_parse_failed_falling_back", error=str(e), chunk_index=i)
             await bot.send_message(
-                chat_id=original.chat.id,
+                chat_id=chat_id,
                 text=raw,
-                reply_to_message_id=reply_to if i == 0 else None,
+                reply_to_message_id=reply_to_message_id if i == 0 else None,
                 message_thread_id=thread_id,
                 disable_web_page_preview=True,
             )
+
+
+async def send_response(bot: Bot, original: Message, text: str) -> None:
+    """Send `text` as a reply to `original`, chunked, with HTML / plaintext fallback."""
+    await send_response_to_chat(
+        bot,
+        chat_id=original.chat.id,
+        text=text,
+        reply_to_message_id=original.message_id,
+        thread_id=getattr(original, "message_thread_id", None),
+    )

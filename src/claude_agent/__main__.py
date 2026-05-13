@@ -14,6 +14,7 @@ from claude_agent.memory.cold import ColdMemory
 from claude_agent.memory.compress import archive_cold, rotate_warm_to_cold, trim_hot_to_warm
 from claude_agent.memory.hot import HotMemory
 from claude_agent.memory.warm import WarmMemory
+from claude_agent.runner.dispatch_server import start_dispatch_server, stop_dispatch_server
 from claude_agent.runner.sessions import SessionStore
 from claude_agent.settings import PROJECT_ROOT, load_settings
 
@@ -162,6 +163,11 @@ async def _run() -> int:
         )
 
     scheduler.start()
+
+    # Start the localhost HTTP bridge for inter-agent dispatch (no-op if
+    # gateway.webhook_enabled=false in agents.json).
+    dispatch_runner = await start_dispatch_server(settings.gateway)
+
     log.info("starting", agents=list(enabled.keys()))
 
     tasks: list[asyncio.Task] = []
@@ -181,6 +187,7 @@ async def _run() -> int:
     if not tasks:
         log.warning("no agents could start — check tokens and config")
         scheduler.shutdown(wait=False)
+        await stop_dispatch_server(dispatch_runner)
         return 0
     try:
         await asyncio.gather(*tasks)
@@ -191,6 +198,7 @@ async def _run() -> int:
         await asyncio.gather(*tasks, return_exceptions=True)
     finally:
         scheduler.shutdown(wait=False)
+        await stop_dispatch_server(dispatch_runner)
     return 0
 
 

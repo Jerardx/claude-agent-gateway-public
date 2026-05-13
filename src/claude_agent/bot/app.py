@@ -19,6 +19,7 @@ from claude_agent.bot.middlewares import AllowlistMiddleware
 from claude_agent.logging_setup import get_logger
 from claude_agent.memory.hot import HotMemory
 from claude_agent.runner.active_tasks import ActiveTasks
+from claude_agent.runner.agent_registry import AgentHandle, AgentRegistry
 from claude_agent.runner.chat_queue import PerChatQueue
 from claude_agent.runner.sessions import SessionStore
 from claude_agent.settings import AgentConfig, Settings
@@ -77,6 +78,23 @@ async def run_agent(
     # never silences anyone — meaning two of our bots could both answer the
     # same message when only one is @-mentioned.
     bot_registry.register(me.username, me.id)
+
+    # Also register in the inter-agent dispatch registry so siblings can call
+    # us via the `dispatch_to_agent` MCP tool.
+    await AgentRegistry.register(
+        AgentHandle(
+            name=name,
+            bot=bot,
+            cfg=cfg,
+            settings=settings,
+            chat_queue=chat_queue,
+            hot=hot,
+            session_store=session_store,
+            active_tasks=active_tasks,
+            bot_id=me.id,
+            bot_username=me.username,
+        )
+    )
 
     # Per-agent allowlist overrides gateway-level if explicitly set (even []).
     # None means "inherit gateway-level allowlist".
@@ -137,5 +155,6 @@ async def run_agent(
         raise
     finally:
         bot_registry.unregister(me.username, me.id)
+        await AgentRegistry.unregister(name)
         await chat_queue.close()
         await bot.session.close()

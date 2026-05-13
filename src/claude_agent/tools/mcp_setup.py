@@ -22,9 +22,9 @@ log = get_logger("tools.mcp")
 
 # Project root — two levels up from this file (src/claude_agent/tools/mcp_setup.py)
 _PROJECT_ROOT = Path(__file__).resolve().parents[3]
-_SENDER_SCRIPT = str(
-    _PROJECT_ROOT / "src" / "claude_agent" / "mcp_servers" / "telegram_sender.py"
-)
+_MCP_SERVERS_DIR = _PROJECT_ROOT / "src" / "claude_agent" / "mcp_servers"
+_SENDER_SCRIPT = str(_MCP_SERVERS_DIR / "telegram_sender.py")
+_DISPATCH_SCRIPT = str(_MCP_SERVERS_DIR / "agent_dispatch.py")
 
 # Extra user-defined servers (add your own here)
 _REGISTRY: dict[str, dict] = {
@@ -36,11 +36,21 @@ def build_mcp_servers(
     names: list[str] | None,
     *,
     bot_token: str | None = None,
+    agent_name: str | None = None,
+    dispatch_url: str | None = None,
+    dispatch_token: str | None = None,
 ) -> dict[str, dict] | None:
     """Resolve agent-config MCP names into the dict form Claude SDK accepts.
 
     ``bot_token`` is injected into the telegram_sender env so it can call
     the Telegram Bot API without reading config files itself.
+
+    ``agent_name`` / ``dispatch_url`` / ``dispatch_token`` are forwarded into
+    the ``agent_dispatch`` stdio server's environment so it knows (a) which
+    URL to hit, (b) optional auth, and (c) the calling agent's name to put
+    into the ``from_agent`` field. ``dispatch_url`` defaults to
+    ``http://127.0.0.1:9090/internal/dispatch`` inside the MCP subprocess if
+    not provided here.
 
     Returns None when there are no valid entries — Claude SDK treats
     ``mcp_servers=None`` as "no extra servers".
@@ -48,13 +58,27 @@ def build_mcp_servers(
     if not names:
         return None
 
-    # Build the full registry on each call so bot_token is always fresh.
-    # _REGISTRY holds user-defined extras; built-in servers are added here.
+    # Build the full registry on each call so bot_token / agent_name are
+    # always fresh. _REGISTRY holds user-defined extras; built-in servers
+    # are added here.
+    dispatch_env = {
+        "DISPATCH_FROM": agent_name or "unknown",
+    }
+    if dispatch_url:
+        dispatch_env["DISPATCH_URL"] = dispatch_url
+    if dispatch_token:
+        dispatch_env["DISPATCH_TOKEN"] = dispatch_token
+
     registry: dict[str, dict] = {
         "telegram_sender": {
             "command": sys.executable,   # same Python interpreter as gateway
             "args": [_SENDER_SCRIPT],
             "env": {"TELEGRAM_BOT_TOKEN": bot_token or ""},
+        },
+        "agent_dispatch": {
+            "command": sys.executable,
+            "args": [_DISPATCH_SCRIPT],
+            "env": dispatch_env,
         },
         **_REGISTRY,
     }

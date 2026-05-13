@@ -202,6 +202,14 @@ async def process_user_text(
 
     on_partial_text = draft.append_text if draft is not None else None
 
+    gw = settings.gateway if settings is not None else None
+    dispatch_url = (
+        f"http://127.0.0.1:{gw.webhook_port}/internal/dispatch"
+        if gw is not None and gw.webhook_enabled
+        else None
+    )
+    dispatch_token = (gw.webhook_token if gw is not None else None) or None
+
     turn_task = asyncio.create_task(
         run_turn(
             prompt=prompt,
@@ -210,7 +218,13 @@ async def process_user_text(
             system_prompt=system_prompt,
             env=agent_cfg.env,
             resume_session_id=resume_sid,
-            mcp_servers=build_mcp_servers(agent_cfg.mcp_servers, bot_token=_resolve_token(agent_cfg)),
+            mcp_servers=build_mcp_servers(
+                agent_cfg.mcp_servers,
+                bot_token=_resolve_token(agent_cfg),
+                agent_name=agent_name,
+                dispatch_url=dispatch_url,
+                dispatch_token=dispatch_token,
+            ),
             permission_mode=agent_cfg.permission_mode or None,
             allowed_tools=agent_cfg.allowed_tools or None,
             disallowed_tools=agent_cfg.disallowed_tools or None,
