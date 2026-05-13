@@ -143,6 +143,47 @@ async def _run() -> int:
     task_service = TaskService(task_store, on_terminal=notify_terminal)
     set_task_service(task_service)
 
+    # Recover from a previous gateway run.
+    # In-memory state — chat queues, the asyncio loop, all the workers —
+    # died with the previous process. Anything left in `in_progress` or
+    # `pending` is orphaned: no one will pick it up. Use the right terminal
+    # state for each:
+    #   * in_progress → failed (the run was interrupted mid-flight)
+    #   * pending     → cancelled (the run never started)
+    # Operator can re-create what they actually still want.
+    from claude_agent.tasks.models import TaskStatus as _TS  # local import — avoid top-level cycle risk
+
+    recovered_failed = 0
+    for t in await task_store.list(status=_TS.IN_PROGRESS, limit=10000):
+        if t.id is None:
+            continue
+        try:
+            await task_service.mark_failed(
+                t.id,
+                error_message="gateway restarted; previous run was interrupted",
+                actor="recovery",
+            )
+            recovered_failed += 1
+        except (LookupError, ValueError):
+            pass
+
+    recovered_cancelled = 0
+    for t in await task_store.list(status=_TS.PENDING, limit=10000):
+        if t.id is None:
+            continue
+        try:
+            await task_service.cancel(t.id, actor="recovery")
+            recovered_cancelled += 1
+        except (LookupError, ValueError):
+            pass
+
+    if recovered_failed or recovered_cancelled:
+        log.info(
+            "orphaned_tasks_recovered",
+            failed=recovered_failed,
+            cancelled=recovered_cancelled,
+        )
+
     scheduler = AsyncIOScheduler(timezone="UTC")
     for name, cfg in enabled.items():
         hot = HotMemory(Path(cfg.workspace), snippet_chars=cfg.hot_snippet_chars)

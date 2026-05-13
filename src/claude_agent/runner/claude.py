@@ -79,11 +79,19 @@ async def run_turn(
     ProgressDisplay to render thinking/tools/todos/subagents in real time.
     Errors in the callback are logged but do not interrupt the turn.
     """
+    # Lower the auto-compact threshold from the SDK default (800K) to 400K.
+    # Claude Code starts losing instruction-following quality when context
+    # bloats past ~50% of the window; compacting earlier trades a bit of
+    # history for noticeably tighter follow-through on long sessions.
+    # Per-agent override still wins because we setdefault() instead of [=].
+    effective_env: dict[str, str] = dict(env or {})
+    effective_env.setdefault("CLAUDE_CODE_AUTO_COMPACT_WINDOW", "400000")
+
     base_kwargs: dict[str, Any] = dict(
         cwd=str(cwd),
         model=model,
         system_prompt=system_prompt,
-        env=env or {},
+        env=effective_env,
         max_turns=max_turns,
         mcp_servers=mcp_servers,
     )

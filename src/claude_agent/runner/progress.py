@@ -21,6 +21,7 @@ from typing import Any
 
 from aiogram import Bot
 
+from claude_agent.bot.secrets_mask import mask as mask_secrets
 from claude_agent.logging_setup import get_logger
 
 log = get_logger("runner.progress")
@@ -131,7 +132,7 @@ class ProgressDisplay:
         if not force and (now - self._last_edit) < self.throttle_sec:
             return
 
-        text = render_progress(self.state, self.mode)
+        text = mask_secrets(render_progress(self.state, self.mode))
         if text == self._last_text:
             self._dirty = False
             return
@@ -305,7 +306,7 @@ class DraftStreamer:
         if not force and (now - self._last_send) < self.throttle_sec:
             return
 
-        text = self._render()
+        text = mask_secrets(self._render())
         # Empty body = "Thinking…" placeholder — only sent by start().
         if not text:
             self._dirty = False

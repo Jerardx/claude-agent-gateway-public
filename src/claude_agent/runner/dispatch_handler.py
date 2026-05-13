@@ -28,6 +28,9 @@ through:
 """
 from __future__ import annotations
 
+import asyncio
+import time
+from collections import deque
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -60,6 +63,46 @@ def set_task_service(svc: "TaskService | None") -> None:
     _task_service = svc
 
 
+# ── Loop guard ────────────────────────────────────────────────────────────
+#
+# Two agents can ping-pong with dispatch_to_agent — A asks B who asks A who
+# asks B again, indefinitely. LLM agents rarely do this on purpose, but a
+# bad prompt or a misunderstanding can trigger it; the cost is real (each
+# bounce is a full Claude turn). We track per-pair call history and refuse
+# beyond a small budget per minute. The threshold is intentionally lenient —
+# tight task chains (10 short dispatches in a minute) still pass; only
+# runaway loops trip it.
+
+_LOOP_WINDOW_SEC = 60
+_LOOP_MAX_PER_WINDOW = 10
+_loop_history: dict[tuple[str, str], deque[float]] = {}
+_loop_lock = asyncio.Lock()
+
+
+async def _check_loop_guard(from_agent: str, target_agent: str) -> str | None:
+    """Return an error message if the guard tripped, ``None`` otherwise.
+
+    Sliding window per (caller, callee) pair. Uses ``time.monotonic`` so
+    it survives wall-clock skew but resets on process restart — that's
+    fine, gateway-restart is already a hard reset for everything else.
+    """
+    now = time.monotonic()
+    key = (from_agent, target_agent)
+    async with _loop_lock:
+        history = _loop_history.setdefault(key, deque())
+        cutoff = now - _LOOP_WINDOW_SEC
+        while history and history[0] < cutoff:
+            history.popleft()
+        if len(history) >= _LOOP_MAX_PER_WINDOW:
+            return (
+                f"dispatch loop guard: {from_agent} → {target_agent} called "
+                f"{len(history) + 1} times in the last {_LOOP_WINDOW_SEC}s "
+                f"(limit {_LOOP_MAX_PER_WINDOW}). Aborting to prevent runaway."
+            )
+        history.append(now)
+        return None
+
+
 def _title_from_message(message: str, max_chars: int = 80) -> str:
     flat = " ".join(message.split())
     return flat if len(flat) <= max_chars else flat[: max_chars - 1] + "…"
@@ -90,6 +133,15 @@ async def dispatch_turn(
     text = (message or "").strip()
     if not text:
         return {"ok": False, "error": "message is empty"}
+
+    guard_err = await _check_loop_guard(from_agent, target_agent)
+    if guard_err:
+        log.warning(
+            "dispatch_loop_guard_tripped",
+            from_agent=from_agent,
+            target=target_agent,
+        )
+        return {"ok": False, "error": guard_err, "loop_guard": True}
 
     # Create or reuse the Task row. Inter-agent dispatch defaults to
     # notify_on_done=False because chatter between agents shouldn't spam

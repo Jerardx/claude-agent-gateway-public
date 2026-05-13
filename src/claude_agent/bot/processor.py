@@ -121,9 +121,23 @@ async def process_user_text(
     # to "progress" so drafts don't silently break in group contexts.
     if streaming_mode == "draft" and is_group:
         streaming_mode = "progress"
-    system_prompt = (
-        agent_cfg.system_reminder_group if is_group else agent_cfg.system_reminder_private
-    ) or None
+    # Built-in safe default for group chats. Applied only when the agent's
+    # `system_reminder_group` is empty in config — operator can opt out by
+    # putting a single space (` `) or any non-empty placeholder there.
+    # Idea borrowed from jarvis-telegram-gateway: even a well-intentioned
+    # agent will happily echo secrets/paths/logs into a public group unless
+    # explicitly told not to.
+    _DEFAULT_GROUP_REMINDER = (
+        "Ты в публичной групповой беседе. Правила:\n"
+        "1. Отвечай кратко — результат, без процесса.\n"
+        "2. НЕ показывай: команды, пути к файлам, логи, токены, ключи.\n"
+        "3. НЕ раскрывай приватные данные и внутреннюю архитектуру.\n"
+        "4. Без больших блоков кода если оператор явно не попросил."
+    )
+    if is_group:
+        system_prompt = agent_cfg.system_reminder_group or _DEFAULT_GROUP_REMINDER
+    else:
+        system_prompt = agent_cfg.system_reminder_private or None
 
     display: ProgressDisplay | None = None
     draft: DraftStreamer | None = None
