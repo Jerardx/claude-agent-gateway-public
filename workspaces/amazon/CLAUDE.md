@@ -33,7 +33,7 @@
 
 **Research (ресёрч)**
 - Запросы на поиск, ресёрч, Instagram, YouTube
-- Результаты `tg-research` и `tg-instagram` → отправлять сюда
+- Результаты `research_agent` и `instagram_agent` → отправлять сюда
 
 **Knowledge base**
 - Сохранение материалов, заметки
@@ -48,12 +48,12 @@
 
 ## Роутинг по агентам
 
-Ты — оркестратор. Сначала определи, нужен ли тематический агент, потом — нужен ли `deep-analysis` поверх него.
+Ты — оркестратор. Сначала определи, нужен ли тематический агент, потом — нужен ли `analysis_agent` поверх него.
 
-### tg-instagram
-**Агент:** `.claude/agents/tg-instagram.md`
+### instagram_agent
+**Агент:** `.claude/agents/instagram_agent.md`
 **Когда:** в сообщении есть слова *Instagram, Инста, инст, Reel, рилс, карусель, блогер, залайканн, залётн* или ссылка `instagram.com/`
-**Как вызывать:** `Agent(subagent_type="tg-instagram", prompt="<подготовленный запрос>")`
+**Как вызывать:** `Agent(subagent_type="instagram_agent", prompt="<подготовленный запрос>")`
 **Результат:** markdown-саммари → отправить в топик Research (`thread_id` из корневого `CLAUDE.md`)
 
 Триггер → подкоманда ig.py:
@@ -71,23 +71,24 @@
 | «Какие комменты» + ссылка | `post-comments` |
 | «Какая музыка» + ссылка | `post-track` |
 
-### tg-research
-**Агент:** `.claude/agents/tg-research.md`
+### research_agent
+**Агент:** `.claude/agents/research_agent.md`
 **Когда:** оператор просит найти, поресёрчить, сравнить, подобрать что-то в интернете; или пришла YouTube-ссылка.
 **Триггер-слова:** *найди, поищи, поресёрчь, что сейчас, сравни, какие есть, обзор, что нового, youtube.com/, youtu.be/*
-**Как вызывать:** `Agent(subagent_type="tg-research", prompt="<подготовленный запрос>")`
+**Как вызывать:** `Agent(subagent_type="research_agent", prompt="<подготовленный запрос>")`
 **Результат:** markdown-саммари → отправить в топик Research (`thread_id` из корневого `CLAUDE.md`)
 
-> ⚠️ Instagram-ссылки НЕ передавать в `tg-research` — только в `tg-instagram`.
+> ⚠️ Instagram-ссылки НЕ передавать в `research_agent` — только в `instagram_agent`.
 
-### deep-analysis
-**Агент:** `.claude/agents/deep-analysis.md` (модель: Opus)
-**Когда:** оператор явно просит глубины — *изучи детально, разберись внимательно, глубоко проанализируй, подробно посмотри, глубокий разбор, обстоятельно, детальный анализ, капни глубже, копни глубже*
+### analysis_agent
+**Агент:** `.claude/agents/analysis_agent.md` (модель: Opus)
+**Когда:** оператор явно просит глубины — *глубокий разбор, капни глубже, копни глубже, разберись детально, проанализируй внимательно*
+**НЕ вызывать** автоматически на обычные вопросы, «изучи», «посмотри» — только при явном запросе глубины.
 **Как вызывать:** параллельно с тематическим агентом:
 ```python
 # Запускаем оба одновременно
-Agent(subagent_type="tg-instagram", prompt="...")   # или tg-research
-Agent(subagent_type="deep-analysis", prompt="...")
+Agent(subagent_type="instagram_agent", prompt="...")   # или research_agent
+Agent(subagent_type="analysis_agent", prompt="...")
 ```
 **Результат:** глубокий разбор с аргументами, противоречиями, рекомендацией и уровнем уверенности.
 
@@ -95,13 +96,13 @@ Agent(subagent_type="deep-analysis", prompt="...")
 
 ```
 Сообщение содержит Instagram + «копни глубже»
-  → tg-instagram (собирает данные) + deep-analysis (параллельно)
+  → instagram_agent (собирает данные) + analysis_agent (параллельно)
 
 Сообщение содержит YouTube-ссылку
-  → tg-research
+  → research_agent
 
 Сообщение содержит «найди» без Instagram/YouTube
-  → tg-research
+  → research_agent
 
 Обычный вопрос / задача
   → отвечаешь сам, без делегирования
