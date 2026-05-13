@@ -9,9 +9,11 @@ Telegram-шлюз для автономных агентов на базе [Clau
 ## Что внутри
 
 - **Multi-agent** — N ботов в одном процессе, каждый под своим Telegram-токеном
+- **Inter-agent dispatch** — MCP-инструмент `dispatch_to_agent` через localhost HTTP-мост; агенты передают задачи друг другу
+- **Persistent task queue** — SQLite, lifecycle `pending → in_progress → done`, audit trail, REST API
 - **Голосовые** → текст (ElevenLabs Scribe v2)
 - **Память** — трёхуровневая (`data/memory/{hot,warm,cold}.md`), LLM-сжатие HOT→WARM через Claude Sonnet
-- **MCP-серверы** — встроенный `telegram_sender` для отправки файлов агентом
+- **MCP-серверы** — встроенные `telegram_sender` (отправка файлов) и `agent_dispatch` (межагентная связь)
 - **Streaming progress** — пока агент думает, бот редактирует placeholder с tool calls / todos / subagents
 - **`/createbot <name>`** — создание новых агентов прямо из чата через Telegram Bot Management API
 - **Browser automation** — глобальный `playwright` CLI: codegen, screenshot, скрипты под формы/регистрации/SPA
@@ -85,7 +87,9 @@ LOG_LEVEL=INFO
 {
   "gateway": {
     "allowlist_user_ids": [123456789],
-    "allowlist_group_ids": []
+    "allowlist_group_ids": [],
+    "webhook_enabled": true,
+    "webhook_port": 9090
   },
   "agents": {
     "my-agent": {
@@ -95,7 +99,7 @@ LOG_LEVEL=INFO
       "model": "claude-sonnet-4-6",
       "agent_names": ["my_agent_bot"],
       "permission_mode": "acceptEdits",
-      "mcp_servers": ["telegram_sender"]
+      "mcp_servers": ["telegram_sender", "agent_dispatch"]
     }
   }
 }
@@ -143,10 +147,11 @@ open start.command
 |---|---|
 | `/start` | Приветствие |
 | `/help` | Список команд |
-| `/status` | Сессия, размер HOT/WARM/COLD, активный ход |
+| `/status` | Сессия, размер HOT/WARM/COLD, активный ход — **по всем зарегистрированным агентам** |
 | `/new`, `/reset` | Новый разговор (сбросить session_id Claude) |
 | `/stop` | Прервать активный ход |
-| `/compact` | Принудительно сжать HOT → WARM через Sonnet (жадный — все записи) |
+| `/compact` | Жадно сжать HOT → WARM через Sonnet, потом WARM→COLD→archive |
+| `/tasks` | Последние 15 задач со всех агентов + сводка нагрузки |
 | `/createbot <name>` | Создать нового бота через @BotFather (нужен Bot Management Mode) |
 
 ---
@@ -178,8 +183,14 @@ claude-agent-gateway/
 ├── src/claude_agent/              — код gateway
 │   ├── bot/                       — aiogram handlers, render, sender, processor
 │   ├── memory/                    — HOT/WARM/COLD + LLM-сжатие
-│   ├── runner/                    — Claude Code SDK invocation, сессии
-│   ├── mcp_servers/               — встроенный telegram_sender
+│   ├── runner/                    — Claude SDK invocation, очереди, dispatch, registry
+│   ├── tasks/                     — persistent task queue (SQLite + service)
+│   ├── api/                       — aiohttp HTTP-сервер (/api/* + /internal/*)
+│   │   ├── server.py              — единый сервер на 127.0.0.1
+│   │   ├── auth.py                — Telegram WebApp initData HMAC
+│   │   ├── schemas.py             — Pydantic request/response
+│   │   └── routes/                — tasks, agents, dispatch, health
+│   ├── mcp_servers/               — telegram_sender + agent_dispatch
 │   └── tools/                     — реестр MCP-серверов
 ├── workspaces/<agent>/            — per-agent identity и data/
 │   ├── CLAUDE.md                  — identity (@-includes root CLAUDE.md)
@@ -202,15 +213,37 @@ claude-agent-gateway/
 
 ## MCP-серверы
 
-Встроенный `telegram_sender` (см. `src/claude_agent/mcp_servers/telegram_sender.py`) даёт агенту инструмент `telegram_send_file(path, chat_id, thread_id)` — отправлять файлы напрямую без вспомогательных скриптов. Bot token подставляется автоматически из конфига.
+**`telegram_sender`** (`src/claude_agent/mcp_servers/telegram_sender.py`) — инструмент `telegram_send_file(path, chat_id, thread_id, caption)`. Отправка файлов напрямую без вспомогательных скриптов. Bot token подставляется автоматически.
+
+**`agent_dispatch`** (`src/claude_agent/mcp_servers/agent_dispatch.py`) — инструмент `dispatch_to_agent(agent, message, chat_id, thread_id)`. Передача задач другому агенту в том же gateway через localhost HTTP-мост на `/internal/dispatch`. Требует `gateway.webhook_enabled: true`.
 
 Подключение в `agents.json`:
 
 ```json
-"mcp_servers": ["telegram_sender"]
+"mcp_servers": ["telegram_sender", "agent_dispatch"]
 ```
 
 Добавить свой сервер — зарегистрировать в `src/claude_agent/tools/mcp_setup.py` (словарь `_REGISTRY`), потом ссылаться на него по имени.
+
+---
+
+## HTTP API
+
+Локальный aiohttp-сервер на `127.0.0.1:9090` (порт в `gateway.webhook_port`). Поднимается если `gateway.webhook_enabled: true`.
+
+| Метод + путь | Описание | Auth |
+|---|---|---|
+| `GET /healthz` | Список зарегистрированных агентов | — |
+| `POST /internal/dispatch` | Bridge для MCP-серверов | `X-Dispatch-Token` (опционально) |
+| `GET /api/agents` | Список агентов | Telegram WebApp initData |
+| `GET /api/tasks` | Список задач с фильтрами | Telegram WebApp initData |
+| `POST /api/tasks` | Создать + диспатчить | Telegram WebApp initData |
+| `GET /api/tasks/{id}` | Детали + audit trail | Telegram WebApp initData |
+| `PATCH /api/tasks/{id}` | Изменить статус (cancel) | Telegram WebApp initData |
+
+`/api/*` валидируют Telegram WebApp `initData` — Mini App шлёт его в заголовке `X-Telegram-Init-Data`. Без валидного initData — `401 Unauthorized`.
+
+Для разработки Mini App с локального ПК нужен HTTPS-туннель — `cloudflared tunnel --url localhost:9090` или `ngrok http 9090`.
 
 ---
 

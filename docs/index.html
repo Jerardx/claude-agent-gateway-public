@@ -633,6 +633,20 @@
       MCP-серверы
     </a>
 
+    <div class="nav-section-label">Inter-agent / API</div>
+    <a href="#dispatch"      class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M1.5 8a6.5 6.5 0 1 1 13 0 6.5 6.5 0 0 1-13 0Zm6.5-5a5 5 0 1 0 0 10A5 5 0 0 0 8 3Z"/><path d="M6.379 5.227 10.643 8 6.379 10.773a.25.25 0 0 1-.379-.214V5.441a.25.25 0 0 1 .379-.214Z"/></svg>
+      Dispatch между агентами
+    </a>
+    <a href="#tasks"         class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M2.5 1A1.5 1.5 0 0 0 1 2.5v11A1.5 1.5 0 0 0 2.5 15h11a1.5 1.5 0 0 0 1.5-1.5v-11A1.5 1.5 0 0 0 13.5 1Zm.5 2h10v10H3Zm2 2.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5Zm0 3a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5Zm0 3a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1h-3a.5.5 0 0 1-.5-.5Z"/></svg>
+      Task queue
+    </a>
+    <a href="#api"           class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M2 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Zm2-.5a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h8a.5.5 0 0 0 .5-.5V4a.5.5 0 0 0-.5-.5Zm2.354 3.146a.5.5 0 1 1-.708.708L4.293 5.793a.5.5 0 0 1 0-.586l1.353-1.061a.5.5 0 1 1 .708.708L5.207 5.5Zm3.292 0a.5.5 0 1 1 .708-.708L11.707 5.5a.5.5 0 0 1 0 .586l-1.353 1.061a.5.5 0 0 1-.708-.708L10.793 5.5Z"/></svg>
+      HTTP API
+    </a>
+
     <div class="nav-section-label">Конфигурация</div>
     <a href="#create-bot"    class="nav-link">
       <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm0 1.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM8 0a.75.75 0 0 1 .75.75v1.502a.75.75 0 0 1-1.5 0V.75A.75.75 0 0 1 8 0Zm0 13.748a.75.75 0 0 1 .75.75v1.502a.75.75 0 0 1-1.5 0v-1.502a.75.75 0 0 1 .75-.75ZM15.25 7.25a.75.75 0 0 1 0 1.5h-1.502a.75.75 0 0 1 0-1.5h1.502ZM2.252 7.25a.75.75 0 0 1 0 1.5H.75a.75.75 0 0 1 0-1.5h1.502Z"/></svg>
@@ -685,17 +699,27 @@
         <div class="info-card">
           <div class="info-card-icon">🤖</div>
           <div class="info-card-title">Мульти-агент</div>
-          <div class="info-card-text">Несколько ботов в одном процессе, каждый — независимый агент</div>
+          <div class="info-card-text">Несколько ботов в одном процессе, каждый — независимый агент со своим workspace и памятью</div>
+        </div>
+        <div class="info-card">
+          <div class="info-card-icon">🔀</div>
+          <div class="info-card-title">Inter-agent dispatch</div>
+          <div class="info-card-text">MCP-инструмент <code>dispatch_to_agent</code> — агенты делегируют задачи друг другу через localhost HTTP-мост</div>
+        </div>
+        <div class="info-card">
+          <div class="info-card-icon">📋</div>
+          <div class="info-card-title">Task queue</div>
+          <div class="info-card-text">Persistent SQLite-очередь с lifecycle <code>pending → in_progress → done</code>, audit trail, REST API для Mini App</div>
         </div>
         <div class="info-card">
           <div class="info-card-icon">🧠</div>
           <div class="info-card-title">3-уровневая память</div>
-          <div class="info-card-text">HOT (24ч, hot.md) → WARM (14д) → COLD (cold.md + архивы по месяцам)</div>
+          <div class="info-card-text">HOT (24ч, hot.md) → WARM (14д, LLM-сжатие через Sonnet) → COLD (cold.md + помесячные архивы)</div>
         </div>
         <div class="info-card">
           <div class="info-card-icon">🎙️</div>
           <div class="info-card-title">Голос и файлы</div>
-          <div class="info-card-text">Голосовые → текст (ElevenLabs). Любые документы в data/inbox/</div>
+          <div class="info-card-text">Голосовые → текст (ElevenLabs Scribe v2). Любые документы в <code>data/inbox/</code></div>
         </div>
         <div class="info-card">
           <div class="info-card-icon">⚡</div>
@@ -777,7 +801,7 @@
               <span class="cmd-tag tag-basic">Базовая</span>
               <span class="cmd-code">/status</span>
             </div>
-            <div class="cmd-desc">Сессия, память, активный ход</div>
+            <div class="cmd-desc">Сессия, память, активный ход — по ВСЕМ агентам</div>
             <button class="copy-btn" onclick="copyCmd(event,'/status')">
               <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
               Копировать
@@ -786,15 +810,23 @@
           </div>
           <div class="cmd-body">
             <div class="cmd-detail">
-              Показывает диагностику текущего состояния:
+              Сводный снимок по всем агентам, зарегистрированным в <code>AgentRegistry</code> — независимо от того, какой бот получил команду. Рядом с тем, кто реально ответил, стоит пометка <code>← you</code>.
               <div class="cmd-example">
-                <strong>amazon</strong><br>
-                chat: <code>123456789</code><br>
+                chat: <code>-1003716085765</code><br>
+                <br>
+                <strong>amazon</strong> (@amazon_bot) <em>← you</em><br>
                 session: <code>a1b2c3d4…</code><br>
-                active: ⏳ yes<br>
+                active: no<br>
                 HOT: 12 entries / 6 KB<br>
                 WARM: 48 KB<br>
-                COLD: 120 KB
+                COLD: 120 KB<br>
+                <br>
+                <strong>jer_mini_app</strong> (@jer_mini_app_bot)<br>
+                session: <code>x9y8z7w6…</code><br>
+                active: ⏳ yes<br>
+                HOT: 0 entries / 0 KB<br>
+                WARM: 3 KB<br>
+                COLD: 0 KB
               </div>
             </div>
           </div>
@@ -921,13 +953,52 @@
           </div>
           <div class="cmd-body">
             <div class="cmd-detail">
-              Принудительно запускает ротацию памяти (автоматически происходит по расписанию — в 05:00 UTC). Выводит счётчики:
+              «Жадная» ротация — берёт ВСЕ записи HOT независимо от возраста, не дожидаясь 05:00 UTC. Прогоняет старые секции через <strong>Claude Sonnet</strong>, чтобы сжать диалоги в однострочные факты (fallback на механическую обрезку, если CLI недоступен). Затем WARM &gt; 14 дней → COLD, COLD &gt; 5 KB → помесячный архив.
               <div class="cmd-example">
                 📦 Сжатие выполнено.<br>
-                HOT→WARM: 14<br>
+                HOT→WARM: 14 (LLM: 14/14)<br>
                 WARM→COLD: 3<br>
-                archive: 1
+                archive: data/memory/archive/2026-05.md
               </div>
+              <div class="callout info" style="margin-top:10px">
+                Если Sonnet недоступен — увидишь <code>HOT→WARM: 14 (LLM недоступен, fallback)</code>. Если часть записей не распарсилась — <code>HOT→WARM: 14 (LLM: 11/14, остальные fallback)</code>.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cmd-card" data-cmd="/tasks">
+          <div class="cmd-header" onclick="toggleCard(this)">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-info">Очередь</span>
+              <span class="cmd-code">/tasks</span>
+            </div>
+            <div class="cmd-desc">Последние 15 задач со всех агентов + сводка нагрузки</div>
+            <button class="copy-btn" onclick="copyCmd(event,'/tasks')">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
+              Копировать
+            </button>
+            <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </div>
+          <div class="cmd-body">
+            <div class="cmd-detail">
+              Текстовая альтернатива Mini App-дашборду. Сверху — компактная сводка активной нагрузки: для каждого агента с активными задачами выводится количество <code>⟳</code> in_progress и <code>○</code> pending. Ниже — глобальный список последних 15 задач со всех агентов, сортировка по дате создания (новые сверху). В каждой строке: ID задачи, glyph статуса, дата/время, имя агента, заголовок.
+              <div class="cmd-example">
+                <strong>amazon</strong>: 1⟳ 0○ · <strong>jer_mini_app</strong>: 0⟳ 1○<br>
+                <br>
+                <strong>Последние 3 задач:</strong><br>
+                <code>#  3</code> ✓ 05-13 14:06 <em>amazon</em>&nbsp;&nbsp;Old finished<br>
+                <code>#  2</code> ⟳ 05-13 14:06 <em>amazon</em>&nbsp;&nbsp;Test ping<br>
+                <code>#  1</code> ○ 05-13 14:06 <em>jer_mini_app</em>&nbsp;&nbsp;Сделай endpoint /api/notes
+              </div>
+              <strong>Glyph'ы:</strong>
+              <ul style="margin:4px 0 0 18px;font-size:13px;color:var(--text-muted);line-height:1.8">
+                <li><code>○</code> pending — ожидает выполнения</li>
+                <li><code>⟳</code> in_progress — агент думает прямо сейчас</li>
+                <li><code>✓</code> done — успешно завершена</li>
+                <li><code>✕</code> failed — провалилась (exception / timeout)</li>
+                <li><code>⊘</code> cancelled — отменена оператором или /stop</li>
+              </ul>
             </div>
           </div>
         </div>
@@ -1046,11 +1117,59 @@ telegram_send_file(
 
       </div>
 
-      <h3 style="font-size:1rem;font-weight:600;margin:28px 0 12px;color:var(--text)">Подключение сервера в agents.json</h3>
+      <h3 style="font-size:1rem;font-weight:600;margin:32px 0 12px;color:var(--text)">Встроенный сервер: <code>agent_dispatch</code></h3>
+      <p>Inter-agent dispatch — позволяет одному агенту передать задачу другому агенту в том же gateway. Подробнее в разделе <a href="#dispatch">Dispatch между агентами</a>.</p>
+
+      <div class="cmd-group">
+        <div class="cmd-card">
+          <div class="cmd-header" onclick="toggleCard(this)">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-info">MCP</span>
+              <span class="cmd-code">dispatch_to_agent</span>
+            </div>
+            <div class="cmd-desc">Передать задачу другому агенту по имени</div>
+            <button class="copy-btn" onclick="copyCmd(event,'dispatch_to_agent(agent=&quot;jer_mini_app&quot;, message=&quot;...&quot;, chat_id=&quot;-1001234567890&quot;, thread_id=&quot;430&quot;)')">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
+              Копировать
+            </button>
+            <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </div>
+          <div class="cmd-body">
+            <div class="cmd-detail">
+              <strong>Параметры:</strong>
+              <table class="cfg-table" style="margin-top:10px">
+                <thead><tr><th>Параметр</th><th>Обязателен</th><th>Описание</th></tr></thead>
+                <tbody>
+                  <tr><td><code>agent</code></td><td>✅</td><td>Имя целевого агента из <code>config/agents.json</code> (case-sensitive)</td></tr>
+                  <tr><td><code>message</code></td><td>✅</td><td>Текст задачи. Целевой агент увидит его как user-message с префиксом <code>[Dispatched from sibling agent: ...]</code></td></tr>
+                  <tr><td><code>chat_id</code></td><td>✅</td><td>Куда целевой агент должен ответить</td></tr>
+                  <tr><td><code>thread_id</code></td><td>—</td><td>Топик форум-группы, если нужен</td></tr>
+                </tbody>
+              </table>
+              <div class="callout info" style="margin-top:14px">
+                <strong>Fire-and-forget:</strong> вызов возвращается сразу после постановки в очередь — текущий агент свободен и продолжает работу. Результат целевого агента уходит в указанный chat/thread напрямую, а не возвращается вызывающему.
+              </div>
+              <strong style="display:block;margin-top:14px">Пример вызова:</strong>
+              <pre style="margin-top:8px;border:1px solid var(--border);border-radius:8px;padding:14px;font-size:.8rem;overflow-x:auto"><code>dispatch_to_agent(
+    agent="jer_mini_app",
+    message="Сделай endpoint POST /api/notes для CRUD",
+    chat_id="-1001234567890",
+    thread_id="430"
+)
+# → "dispatched to 'jer_mini_app'; queue depth after enqueue: 1. ..."</code></pre>
+              <div class="callout warn" style="margin-top:12px">
+                Требует <code>gateway.webhook_enabled: true</code> в <code>agents.json</code> — без этого HTTP-мост на 127.0.0.1:9090 не поднимается и MCP-сервер не сможет дотянуться до gateway.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3 style="font-size:1rem;font-weight:600;margin:32px 0 12px;color:var(--text)">Подключение серверов в agents.json</h3>
       <pre style="background:var(--bg-alt);border:1px solid var(--border);border-radius:8px;padding:14px;font-size:.8rem;overflow-x:auto"><code>{
   "agents": {
     "my-agent": {
-      "mcp_servers": ["telegram_sender"]
+      "mcp_servers": ["telegram_sender", "agent_dispatch"]
     }
   }
 }</code></pre>
@@ -1066,6 +1185,172 @@ telegram_send_file(
 }</code></pre>
       <p style="margin-top:10px">После добавления ссылайся на сервер по имени в <code>mcp_servers</code> агента.</p>
 
+    </section>
+
+    <!-- DISPATCH -->
+    <section class="section" id="dispatch">
+      <h2>Inter-agent dispatch</h2>
+      <p>Механизм межагентной коммуникации — один агент передаёт задачу другому без участия Telegram как транспорта. Реализован двумя слоями: MCP-инструмент <code>dispatch_to_agent</code> (видимый Клоду) и localhost HTTP-мост <code>POST /internal/dispatch</code> (видимый gateway).</p>
+
+      <h3>Зачем</h3>
+      <p>Без dispatch'а агенту пришлось бы либо игнорировать сценарий «передай X агенту Y», либо костылить общение через Telegram-чат (медленно, шумно, проблемы с фильтрами bot-to-bot). Dispatch даёт прямой in-process канал.</p>
+
+      <h3>Поток вызова</h3>
+      <pre style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:14px;font-size:.78rem;overflow-x:auto"><code>оператор → amazon: «передай Mini App: сделай endpoint /api/notes»
+   │
+amazon вызывает MCP-инструмент dispatch_to_agent
+   ↓ stdio JSON-RPC → MCP-subprocess
+   ↓ urllib POST → http://127.0.0.1:9090/internal/dispatch
+   ↓ api/routes/dispatch.py → runner/dispatch_handler.dispatch_turn()
+   ↓ TaskService.create(...) → новая задача pending
+   ↓ AgentRegistry.get("jer_mini_app").chat_queue.enqueue(work)
+   │
+   ↓ Worker берёт работу:
+   ↓ TaskService.mark_in_progress
+   ↓ run_turn(prompt, workspace="workspaces/jer_mini_app", ...)
+   ↓ Claude SDK → Mini App-агент в СВОЁМ workspace
+   ↓ ответ → send_response_to_chat(chat_id, thread_id, text)
+   ↓ TaskService.mark_done(result_text=...)
+   │
+оператор видит в Mini App-топике сообщение от @jer_mini_app_bot</code></pre>
+
+      <h3>Безопасность</h3>
+      <ul>
+        <li><strong>Bind только на 127.0.0.1</strong> — внешние сети не достучатся</li>
+        <li>Опциональный <code>X-Dispatch-Token</code> header (если в <code>gateway.webhook_token</code> задан токен)</li>
+        <li>Целевой агент видит <strong>префикс</strong> <code>[Dispatched from sibling agent: ...]</code> — может отличить sibling-вызов от пользовательского ввода</li>
+        <li>Через ту же <code>PerChatQueue</code> — нет race-conditions с реальными сообщениями</li>
+      </ul>
+
+      <h3>Цепочки и циклы</h3>
+      <p>Агент A может вызвать агента B, который в своём ходу может вызвать агента C, или вернуться к A. Каждый вызов создаёт <strong>отдельную task</strong> с <code>parent_task_id</code> родительского, что даёт дерево dispatch'ей в Mini App.</p>
+      <div class="callout warn" style="margin-top:14px">
+        Защиты от циклов нет — если A → B → A → B бесконечно, остановит только <code>/stop</code> или timeout. На практике LLM-агенты сами не зацикливаются, но при настройке цепочек проверяй сценарий.
+      </div>
+    </section>
+
+    <!-- TASKS -->
+    <section class="section" id="tasks">
+      <h2>Task queue</h2>
+      <p>Persistent очередь задач в <code>data/gateway.db</code>. Создаётся автоматически на каждый <code>dispatch_to_agent</code> и на каждый <code>POST /api/tasks</code>. Источник истины для дашборда Mini App и команды <code>/tasks</code>.</p>
+
+      <h3>Lifecycle задачи</h3>
+      <table class="cfg-table">
+        <thead><tr><th>Статус</th><th>Переход откуда</th><th>Переход куда</th></tr></thead>
+        <tbody>
+          <tr><td><code>pending</code></td><td>создание</td><td><code>in_progress</code> / <code>cancelled</code></td></tr>
+          <tr><td><code>in_progress</code></td><td><code>pending</code></td><td><code>done</code> / <code>failed</code> / <code>cancelled</code></td></tr>
+          <tr><td><code>done</code></td><td><code>in_progress</code></td><td>(терминальный)</td></tr>
+          <tr><td><code>failed</code></td><td><code>in_progress</code></td><td>(терминальный — оператор может создать новую задачу с <code>parent_task_id</code>)</td></tr>
+          <tr><td><code>cancelled</code></td><td><code>pending</code> / <code>in_progress</code></td><td>(терминальный)</td></tr>
+        </tbody>
+      </table>
+      <p>Переходы строго валидируются <code>TaskService</code>. Попытка нелегального перехода (например, <code>done → in_progress</code>) даст <code>ValueError</code>.</p>
+
+      <h3>Audit trail</h3>
+      <p>Каждый переход (создание + все статус-смены) пишется отдельной строкой в таблицу <code>task_events</code>: <code>from_status</code>, <code>to_status</code>, <code>actor</code>, <code>occurred_at</code>. Полная история задачи доступна через <code>GET /api/tasks/{id}</code>.</p>
+
+      <h3>Timeout sweeper</h3>
+      <p>APScheduler-job <code>task-reap-stalled</code> бежит каждую минуту: ищет задачи в <code>in_progress</code>, у которых <code>started_at + timeout_sec</code> уже в прошлом, переводит в <code>failed</code> с reason="timeout". Дефолт <code>timeout_sec=600</code>, переопределяется при создании.</p>
+
+      <h3>Notifier</h3>
+      <p>При терминальном переходе (<code>done</code> / <code>failed</code> / <code>cancelled</code>) <code>TaskService</code> зовёт зарегистрированный callback. По умолчанию это <code>tasks.notify.notify_terminal</code> — он шлёт короткое сообщение в исходный <code>chat_id</code> от имени бота-исполнителя. <strong>Только</strong> если <code>notify_on_done=true</code> — inter-agent задачи по умолчанию ставят <code>false</code>, чтобы не спамить оператора чужими переговорами.</p>
+
+      <h3>Источники задач</h3>
+      <ul>
+        <li><strong>MCP <code>dispatch_to_agent</code></strong> — каждый вызов = одна задача с <code>created_by=&lt;имя_вызывающего&gt;</code>, <code>notify_on_done=false</code></li>
+        <li><strong><code>POST /api/tasks</code></strong> — оператор создаёт через Mini App, <code>created_by=tg:&lt;telegram_user_id&gt;</code>, <code>notify_on_done=true</code></li>
+        <li><strong>Cron-jobs</strong> (будущее) — через APScheduler с <code>created_by=scheduler</code></li>
+      </ul>
+
+      <h3>SQL-схема</h3>
+      <pre style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:14px;font-size:.78rem;overflow-x:auto"><code>CREATE TABLE tasks (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    title           TEXT    NOT NULL,
+    description     TEXT,
+    agent           TEXT    NOT NULL,
+    status          TEXT    NOT NULL,
+    priority        INTEGER NOT NULL DEFAULT 0,
+    created_by      TEXT    NOT NULL DEFAULT 'operator',
+    chat_id         INTEGER,
+    thread_id       INTEGER,
+    parent_task_id  INTEGER,
+    created_at      TEXT    NOT NULL,
+    updated_at      TEXT    NOT NULL,
+    started_at      TEXT,
+    closed_at       TEXT,
+    result_text     TEXT,
+    error_message   TEXT,
+    timeout_sec     INTEGER NOT NULL DEFAULT 600,
+    notify_on_done  INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE task_events (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    task_id      INTEGER NOT NULL,
+    event_type   TEXT    NOT NULL,
+    from_status  TEXT,
+    to_status    TEXT,
+    actor        TEXT,
+    details      TEXT,
+    occurred_at  TEXT    NOT NULL,
+    FOREIGN KEY (task_id) REFERENCES tasks(id) ON DELETE CASCADE
+);</code></pre>
+    </section>
+
+    <!-- API -->
+    <section class="section" id="api">
+      <h2>HTTP API</h2>
+      <p>Единый aiohttp-сервер, bind на <code>127.0.0.1</code>, порт задаётся в <code>gateway.webhook_port</code> (по умолчанию 9090). Сервер запускается автоматически если <code>gateway.webhook_enabled: true</code> — иначе вся подсистема dispatch + Mini App отключена.</p>
+
+      <h3>Эндпоинты</h3>
+      <table class="cfg-table">
+        <thead><tr><th>Метод + путь</th><th>Описание</th><th>Auth</th></tr></thead>
+        <tbody>
+          <tr><td><code>GET /healthz</code></td><td>Liveness probe — список зарегистрированных агентов</td><td>—</td></tr>
+          <tr><td><code>POST /internal/dispatch</code></td><td>Bridge для stdio MCP-серверов. Принимает <code>{agent, message, chat_id, thread_id, from_agent}</code></td><td><code>X-Dispatch-Token</code> (опционально)</td></tr>
+          <tr><td><code>GET /api/agents</code></td><td>Список зарегистрированных агентов (name, model, bot_username, permission_mode)</td><td>initData</td></tr>
+          <tr><td><code>GET /api/tasks</code></td><td>Список задач с фильтрами <code>?agent=&amp;status=&amp;limit=&amp;offset=</code></td><td>initData</td></tr>
+          <tr><td><code>POST /api/tasks</code></td><td>Создать задачу + автоматически диспатчить агенту</td><td>initData</td></tr>
+          <tr><td><code>GET /api/tasks/{id}</code></td><td>Детали задачи + список событий из audit trail</td><td>initData</td></tr>
+          <tr><td><code>PATCH /api/tasks/{id}</code></td><td>Изменить статус. Сейчас поддерживается только <code>{"action": "cancel"}</code></td><td>initData</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Авторизация Mini App (initData)</h3>
+      <p>Все маршруты под <code>/api/*</code> требуют валидный <strong>Telegram WebApp initData</strong> в заголовке <code>X-Telegram-Init-Data</code>. Mini App получает <code>initData</code> из <code>window.Telegram.WebApp.initData</code> при открытии и шлёт его в каждом fetch-запросе.</p>
+
+      <p>Сервер валидирует подпись по схеме Telegram:</p>
+      <pre style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:14px;font-size:.78rem;overflow-x:auto"><code>secret_key = HMAC_SHA256("WebAppData", bot_token)
+expected   = HMAC_SHA256(secret_key, sorted_check_string).hex()
+assert hmac.compare_digest(expected, hash_from_initData)
+assert (now - auth_date) &lt; 24h</code></pre>
+
+      <p>Без валидного initData — <strong>401 Unauthorized</strong>. <code>/internal/*</code> и <code>/healthz</code> пропускаются middleware'ом мимо initData-проверки.</p>
+
+      <h3>Пример клиента Mini App</h3>
+      <pre style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:14px;font-size:.78rem;overflow-x:auto"><code>// webapp/lib/api.ts
+const initData = window.Telegram.WebApp.initData;
+
+async function listTasks(agent?: string, status?: string) {
+  const params = new URLSearchParams({ limit: "50" });
+  if (agent) params.set("agent", agent);
+  if (status) params.set("status", status);
+  const res = await fetch(`/api/tasks?${params}`, {
+    headers: { "X-Telegram-Init-Data": initData },
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}</code></pre>
+
+      <h3>Как открыть Mini App с локального ПК</h3>
+      <p>Telegram WebApp требует HTTPS — локальный <code>127.0.0.1:9090</code> ему недоступен напрямую. Решения:</p>
+      <ul>
+        <li><strong>Cloudflare Tunnel</strong> — бесплатно, нужен Cloudflare-аккаунт + домен: <code>cloudflared tunnel --url localhost:9090</code></li>
+        <li><strong>ngrok</strong> — free tier даёт временный URL: <code>ngrok http 9090</code></li>
+        <li><strong>VPS</strong> — gateway работает на удалённом сервере, Mini App открывается по постоянному домену</li>
+      </ul>
+      <p>Полученный HTTPS-URL вписывается в <code>@BotFather → Bot Settings → Menu Button → URL</code>, после чего у бота появляется кнопка для открытия Mini App.</p>
     </section>
 
     <!-- CREATE NEW BOT -->
