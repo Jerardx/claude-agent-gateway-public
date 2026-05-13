@@ -103,13 +103,29 @@ def _parse_table_alignment(sep_line: str, num_cols: int) -> list[str]:
     return out
 
 
-def _render_table(table_text: str) -> str:
-    """Render a markdown table block as a Telegram-compatible ``<pre>``.
+# Thresholds for the wide-table fallback. A markdown table renders as an
+# aligned <pre> when both fit: monospace Telegram on mobile is ~40-50 cols
+# wide, beyond that the table forces horizontal scroll and reads poorly.
+# Cards render full-width with natural wrap and never overflow.
+_TABLE_MAX_CELL_WIDTH = 25
+_TABLE_MAX_TOTAL_WIDTH = 55
 
-    The body is HTML-escaped inside the ``<pre>`` — no other tags are mixed
-    in. Column widths are derived from the widest cell. A Unicode rule
-    (``─`` characters) is inserted under the header row so the visual
-    structure survives inside the monospaced block.
+
+def _render_table(table_text: str) -> str:
+    """Render a markdown table block, picking <pre> or cards by width.
+
+    Narrow tables (every cell ≤ 25 chars AND total ≤ 55 chars) use the
+    classic ``<pre>`` with column alignment + ``─`` rule under the header —
+    looks like a spreadsheet, mobile-friendly when it fits.
+
+    Wide tables (anything bigger) collapse into key:value cards separated
+    by ``─`` rules. Header cells become bold labels; values wrap naturally
+    because they're plain HTML, not monospaced — so a 300-char value no
+    longer pushes columns off the screen.
+
+    The body is HTML-escaped before the ``<pre>`` / inside card values.
+    The whole result returns as a single placeholder string from
+    :func:`render_telegram_html` so it bypasses second-pass escaping.
     """
     raw_lines = [ln for ln in table_text.strip().splitlines() if ln.strip()]
     if len(raw_lines) < 2:
@@ -134,6 +150,12 @@ def _render_table(table_text: str) -> str:
             if len(cell) > widths[i]:
                 widths[i] = len(cell)
 
+    # Decision point: stay monospaced or switch to cards?
+    total_width = sum(widths) + 2 * max(num_cols - 1, 0)
+    max_width = max(widths) if widths else 0
+    if max_width > _TABLE_MAX_CELL_WIDTH or total_width > _TABLE_MAX_TOTAL_WIDTH:
+        return _render_table_as_cards(header_cells, body_rows, num_cols)
+
     def _pad(cell: str, width: int, align: str) -> str:
         if align == "right":
             return cell.rjust(width)
@@ -153,6 +175,74 @@ def _render_table(table_text: str) -> str:
     lines = [_format_row(header_cells), rule]
     lines.extend(_format_row(r) for r in body_rows)
     return f"<pre>{_escape_text(chr(10).join(lines))}</pre>"
+
+
+def _render_cell_inline(text: str) -> str:
+    """Minimal inline markdown for a card cell.
+
+    Cells may contain ``**bold**``, ``*italic*``, inline ``\`code\```, and
+    plain links. Full markdown (lists, headings, fenced blocks) doesn't
+    belong inside one table cell — and a real cell rarely has that anyway,
+    so we keep it narrow on purpose to avoid surprises.
+    """
+    s = _escape_text(text).strip()
+    s = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", s, flags=re.DOTALL)
+    s = re.sub(r"~~(.+?)~~", r"<s>\1</s>", s, flags=re.DOTALL)
+    s = re.sub(r"`([^`\n]+)`", r"<code>\1</code>", s)
+    # `*italic*` — guarded so it doesn't trip over leftover ** from bold,
+    # which was already replaced above.
+    s = re.sub(r"(?<![\*\w])\*([^*\n]+)\*(?![\*\w])", r"<i>\1</i>", s)
+    # Markdown links: [text](url) → <a href="url">text</a>.
+    # URL is left as-is (already escaped); link text was escaped above.
+    s = re.sub(
+        r"\[([^\]\n]+?)\]\((https?://[^\s)]+)\)",
+        lambda m: f'<a href="{m.group(2)}">{m.group(1)}</a>',
+        s,
+    )
+    return s
+
+
+def _render_table_as_cards(
+    header_cells: list[str],
+    body_rows: list[list[str]],
+    num_cols: int,
+) -> str:
+    """Render a wide markdown table as a stack of key:value cards.
+
+    Each body row becomes one card; the header supplies bold labels.
+    Cards are separated by a horizontal rule made of ``─`` characters so
+    the visual chunking survives long values. Output is plain HTML
+    (``<b>``, ``<i>``, ``<code>``, ``<a>``) — not inside a ``<pre>`` —
+    so Telegram wraps long values naturally instead of forcing horizontal
+    scroll.
+
+    Header-only tables (no body) degrade to a single card listing the
+    labels — uncommon but cheap to handle.
+    """
+    rule = "─" * 20
+
+    def _card(row: list[str]) -> str:
+        lines: list[str] = []
+        for i in range(num_cols):
+            label = header_cells[i] if i < len(header_cells) else ""
+            value = row[i] if i < len(row) else ""
+            if not label and not value:
+                continue
+            label_html = _render_cell_inline(label)
+            value_html = _render_cell_inline(value)
+            if label_html and value_html:
+                lines.append(f"<b>{label_html}:</b> {value_html}")
+            elif label_html:
+                lines.append(f"<b>{label_html}:</b>")
+            elif value_html:
+                lines.append(value_html)
+        return "\n".join(lines)
+
+    if not body_rows:
+        return _card([""] * num_cols)
+
+    cards = [_card(r) for r in body_rows]
+    return f"\n{rule}\n".join(cards)
 
 
 def _render_blockquote(block: str) -> str:
