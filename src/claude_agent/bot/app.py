@@ -18,6 +18,7 @@ from claude_agent.bot import bot_registry
 from claude_agent.bot.middlewares import AllowlistMiddleware
 from claude_agent.logging_setup import get_logger
 from claude_agent.memory.hot import HotMemory
+from claude_agent.memory.warm import WarmMemory
 from claude_agent.runner.active_tasks import ActiveTasks
 from claude_agent.runner.agent_registry import AgentHandle, AgentRegistry
 from claude_agent.runner.chat_queue import PerChatQueue
@@ -65,7 +66,15 @@ async def run_agent(
     token = cfg.resolve_token()
     bot = Bot(token=token, default=DefaultBotProperties(parse_mode="HTML"))
 
-    hot = HotMemory(Path(cfg.workspace), snippet_chars=cfg.hot_snippet_chars)
+    # Build WARM first so HOT can push evicted-on-cap entries into it.
+    warm = WarmMemory(Path(cfg.workspace))
+    await warm.init()
+    hot = HotMemory(
+        Path(cfg.workspace),
+        snippet_chars=cfg.hot_snippet_chars,
+        max_bytes=cfg.hot_max_bytes,
+        warm=warm,
+    )
     await hot.init()
     active_tasks = ActiveTasks()
     chat_queue = PerChatQueue()

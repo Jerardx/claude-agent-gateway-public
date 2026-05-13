@@ -159,20 +159,28 @@ open start.command
 ## Архитектура памяти
 
 ```
-HOT — data/memory/hot.md
+HOT — data/memory/hot.md       (ИНЛАЙНИТСЯ в каждый turn агента)
   • каждый ход добавляет секцию (timestamp / chat_id / source_tag + user + agent)
-  • снэп до 2000 символов на сторону (настраивается через hot_snippet_chars в agents.json)
-  • @-included в CLAUDE.md → попадает в startup-context агента
-  • 05:00 UTC: записи >24ч → WARM (с LLM-сжатием через Sonnet, fallback на механику)
+  • снэп до 2000 символов на сторону (настраивается через hot_snippet_chars)
+  • @-included в per-agent CLAUDE.md → попадает в startup-context Клода
+  • hard cap по размеру файла (default 20 KB, hot_max_bytes в agents.json):
+      на каждом append если файл > cap → самые старые секции мгновенно
+      эвакуируются в WARM (механическое сжатие, без LLM)
+  • 05:00 UTC: записи >24ч → WARM (LLM-сжатие через Sonnet, fallback на механику)
 
-WARM — data/memory/warm.md
+WARM — data/memory/warm.md     (НЕ инлайнится; Claude читает через Read)
   • однострочные факты, сгруппированные по датам
   • 04:30 UTC: секции >14 дней → COLD
 
-COLD — data/memory/cold.md + data/memory/archive/YYYY-MM.md
+COLD — data/memory/cold.md + data/memory/archive/YYYY-MM.md   (НЕ инлайнится)
   • архив; при росте cold.md >5KB переезжает в помесячный архив
   • 21:00 UTC: ротация
 ```
+
+> С точки зрения токенов: в каждый turn агента инлайнится **только HOT**
+> (по дизайну ограниченный по размеру). WARM и COLD доступны через `Read`
+> по запросу — это сделано чтобы не раздувать startup-контекст на каждом
+> сообщении. Раньше оба тоже @-инлайнились — отказались ради экономии.
 
 ---
 

@@ -1429,9 +1429,9 @@ async function listTasks(agent?: string, status?: string) {
     ├── CLAUDE.md                 # identity (@-includes root CLAUDE.md + per-agent specifics)
     └── data/
         ├── memory/
-        │   ├── hot.md            # rolling 24h, @-included в CLAUDE.md
-        │   ├── warm.md           # 14 дней, @-included в CLAUDE.md
-        │   ├── cold.md           # WARM-секции старше 14 дней (Клод читает по требованию)
+        │   ├── hot.md            # rolling 24h + hard cap по размеру, @-included в CLAUDE.md
+        │   ├── warm.md           # 14 дней, читается через Read по требованию
+        │   ├── cold.md           # WARM-секции старше 14 дней, читается через Read
         │   └── archive/
         │       └── YYYY-MM.md    # помесячные архивы (когда cold.md > 5 KB)
         └── inbox/                # скачанные файлы (фото, документы)</code></pre>
@@ -1650,6 +1650,16 @@ LOG_LEVEL=INFO
             <td><span class="cfg-default">false</span></td>
           </tr>
           <tr>
+            <td><span class="cfg-key">hot_snippet_chars</span></td>
+            <td>Максимум символов на сторону (user/agent) в одной HOT-записи. Длинные ответы обрезаются до этого предела.</td>
+            <td><span class="cfg-default">2000</span></td>
+          </tr>
+          <tr>
+            <td><span class="cfg-key">hot_max_bytes</span></td>
+            <td>Hard cap на размер <code>data/memory/hot.md</code>. При превышении на append самые старые секции эвакуируются в WARM (без LLM). Минимум 4 KB.</td>
+            <td><span class="cfg-default">20480</span></td>
+          </tr>
+          <tr>
             <td><span class="cfg-key">mcp_servers</span></td>
             <td>Список MCP-серверов для агента</td>
             <td><span class="cfg-default">[]</span></td>
@@ -1677,16 +1687,16 @@ LOG_LEVEL=INFO
     <section class="section" id="memory">
       <h2>Архитектура памяти</h2>
 
-      <p>Все три уровня — обычные markdown-файлы в <code>workspaces/&lt;agent&gt;/data/memory/</code>. HOT и WARM подключаются к промпту агента через <code>@-include</code> в его <code>CLAUDE.md</code> — Клод видит их как часть system context, без явных вызовов <code>Read</code>.</p>
+      <p>Все три уровня — обычные markdown-файлы в <code>workspaces/&lt;agent&gt;/data/memory/</code>. В каждый turn агента <strong>инлайнится только HOT</strong> через <code>@data/memory/hot.md</code> в per-agent <code>CLAUDE.md</code>. WARM и COLD доступны через <code>Read</code> по запросу — это сделано чтобы не раздувать startup-контекст на каждом обмене сообщениями.</p>
 
       <div class="timeline">
         <div class="tl-item tl-hot">
           <div class="tl-name">🔴 HOT — <code>data/memory/hot.md</code></div>
-          <div class="tl-meta">Последние 24 часа. Каждый ход — секция с timestamp / chat_id / source_tag + user_text + agent_text. Каждая сторона обрезается до 600 символов. Ротируется в WARM ежедневно в <strong>05:00 UTC</strong> (или вручную через <code>/compact</code>).</div>
+          <div class="tl-meta">Последние ~24 часа, но с <strong>hard cap по размеру файла</strong> (default 20 KB, override через <code>hot_max_bytes</code> в <code>agents.json</code>). Каждый ход — секция с timestamp / chat_id / source_tag + user_text + agent_text. Каждая сторона обрезается до <code>hot_snippet_chars</code> (default 2000). Eviction двусторонняя: (1) ежедневно в <strong>05:00 UTC</strong> или вручную через <code>/compact</code> — записи старше 24ч уходят в WARM через Sonnet-сжатие; (2) <strong>на каждом append</strong> — если файл превысил cap, самые старые секции мгновенно эвакуируются в WARM (без LLM, механическим сжатием).</div>
         </div>
         <div class="tl-item tl-warm">
           <div class="tl-name">🟡 WARM — <code>data/memory/warm.md</code></div>
-          <div class="tl-meta">До 14 дней. Сжатые однострочники <code>HH:MM [tag] user → agent</code>, сгруппированные по датам. Ротируется в COLD ежедневно в <strong>04:30 UTC</strong>.</div>
+          <div class="tl-meta">До 14 дней. Сжатые однострочники <code>HH:MM [tag] user → agent</code>, сгруппированные по датам. <strong>Не инлайнится</strong> в каждый turn — открывается через <code>Read</code> когда агенту нужен retrospect. Ротируется в COLD ежедневно в <strong>04:30 UTC</strong>.</div>
         </div>
         <div class="tl-item tl-cold">
           <div class="tl-name">🔵 COLD — <code>data/memory/cold.md</code> + <code>data/memory/archive/YYYY-MM.md</code></div>
@@ -1699,13 +1709,18 @@ LOG_LEVEL=INFO
         <thead><tr><th>Время</th><th>Джоб</th><th>Что делает</th></tr></thead>
         <tbody>
           <tr><td><code>04:30</code></td><td><code>rotate_warm_to_cold</code></td><td>WARM-секции старше 14 дней → COLD, чистит WARM</td></tr>
-          <tr><td><code>05:00</code></td><td><code>trim_hot_to_warm</code></td><td>HOT-записи старше 24ч → WARM, чистит HOT</td></tr>
+          <tr><td><code>05:00</code></td><td><code>trim_hot_to_warm</code></td><td>HOT-записи старше 24ч → WARM (через Sonnet), чистит HOT</td></tr>
           <tr><td><code>21:00</code></td><td><code>archive_cold</code></td><td>COLD &gt; 5 KB → <code>archive/YYYY-MM.md</code>, обнуляет COLD</td></tr>
+          <tr><td>—</td><td><code>HOT cap eviction</code></td><td>На каждом append если <code>hot.md</code> &gt; <code>hot_max_bytes</code> — самые старые секции выталкиваются в WARM (механически)</td></tr>
         </tbody>
       </table>
 
       <div class="callout info">
-        <strong>Историческая заметка.</strong> HOT раньше жил в SQLite, но Claude Code не подцепляет SQLite через <code>@-include</code> — слой памяти был фактически мёртвым. С переходом на markdown HOT/WARM подключаются нативно через <code>@data/memory/hot.md</code> и <code>@data/memory/warm.md</code> в per-agent <code>CLAUDE.md</code>.
+        <strong>Зачем cap на HOT.</strong> Без cap-а файл рос неограниченно на активной сессии (десятки сообщений в день) — а он @-инлайнится в каждый turn, то есть каждое сообщение тащит в системный prompt всю переписку за сутки. На больших сессиях это могло доходить до 30-40K токенов только на «память», до того как пользователь что-то напишет. Cap 20 KB удерживает HOT в стабильных рамках ~5-15 последних записей независимо от того, сколько раз бот рестартовал и крутится ли cron.
+      </div>
+
+      <div class="callout info">
+        <strong>Историческая заметка.</strong> HOT раньше жил в SQLite, но Claude Code не подцепляет SQLite через <code>@-include</code> — слой памяти был фактически мёртвым. С переходом на markdown HOT подключается нативно через <code>@data/memory/hot.md</code> в per-agent <code>CLAUDE.md</code>. WARM/COLD когда-то тоже инлайнились — отказались ради экономии токенов и предсказуемого размера startup-контекста.
       </div>
     </section>
 
@@ -1728,7 +1743,7 @@ LOG_LEVEL=INFO
         </div>
         <div class="tl-item tl-warm">
           <div class="tl-name">4. compose_prompt</div>
-          <div class="tl-meta">Собирает текст пользовательского сообщения: forum topic → forward prefix → reply block → links → attachments → user text. HOT/WARM подключены к Клоду нативно через <code>@-include</code> в per-agent <code>CLAUDE.md</code> — отдельно в prompt не инжектятся.</div>
+          <div class="tl-meta">Собирает текст пользовательского сообщения: forum topic → forward prefix → reply block → links → attachments → user text. HOT подключён к Клоду нативно через <code>@data/memory/hot.md</code> в per-agent <code>CLAUDE.md</code> — отдельно в prompt не инжектится. WARM/COLD не инлайнятся.</div>
         </div>
         <div class="tl-item tl-cold">
           <div class="tl-name">5. run_turn (Claude Code SDK)</div>
@@ -1740,7 +1755,7 @@ LOG_LEVEL=INFO
         </div>
         <div class="tl-item tl-cold">
           <div class="tl-name">7. HOT memory (async)</div>
-          <div class="tl-meta">Не блокируя ответ: дозаписывает диалог в <code>data/memory/hot.md</code> новой секцией.</div>
+          <div class="tl-meta">Не блокируя ответ: дозаписывает диалог в <code>data/memory/hot.md</code> новой секцией. Если файл превысил <code>hot_max_bytes</code> — самые старые секции мгновенно эвакуируются в <code>warm.md</code> (механическое сжатие, без LLM).</div>
         </div>
       </div>
 

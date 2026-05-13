@@ -91,6 +91,13 @@ class AgentConfig(BaseModel):
     # agents, raise for ones with long structured answers.
     hot_snippet_chars: int = 2000
 
+    # HOT memory hard cap on file size. Once hot.md exceeds this, the oldest
+    # entries are evicted on append and pushed to warm.md via mechanical
+    # truncation. Keeps startup-context predictable on chatty days — without
+    # this, hot.md grows unbounded until the 05:00 UTC trim runs.
+    # 20 KB ≈ 5-15 entries depending on length. Lower bound is 4 KB.
+    hot_max_bytes: int = 20 * 1024
+
     # Subset of allowlist_group_ids that are "open" — i.e. the bot reacts to
     # ANY user in those chats, not just allowlisted ones. Use for public
     # groups where you can't enumerate everyone. Two safety overrides apply

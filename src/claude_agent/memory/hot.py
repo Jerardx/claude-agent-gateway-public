@@ -25,16 +25,23 @@ import asyncio
 import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from claude_agent.logging_setup import get_logger
+
+if TYPE_CHECKING:  # pragma: no cover
+    from claude_agent.memory.warm import WarmMemory
 
 log = get_logger("memory.hot")
 
 _DEFAULT_SNIPPET = 2000  # default max chars per side (overridable per-agent)
+_DEFAULT_MAX_BYTES = 20 * 1024  # 20 KB hard cap — see HotMemory docstring
 _HEADER_PREAMBLE = (
     "# HOT memory\n\n"
     "Rolling recent-conversation window. Newest entries at the bottom. "
-    "Sections older than 24h are rotated into WARM by `trim_hot_to_warm`.\n\n"
+    "Sections older than 24h are rotated into WARM by `trim_hot_to_warm`. "
+    "Oldest sections are also evicted on append when the file exceeds the "
+    "configured byte cap.\n\n"
 )
 # Match a section header like:
 #   ## 2026-05-11T16:30:15Z | chat=-1001234567890 | own_text
@@ -72,15 +79,36 @@ def _format_section(
 
 
 class HotMemory:
+    """Rolling HOT log with TWO independent eviction rules:
+
+    1. Age-based — ``trim_hot_to_warm`` (cron 05:00 UTC) moves entries
+       older than 24h into WARM after running them through Claude Sonnet
+       for one-line summarisation.
+    2. Size-based — on each ``append`` the file is checked against
+       ``max_bytes``. If it overflows, the oldest sections are evicted
+       and pushed to WARM via mechanical (no-LLM) truncation. This keeps
+       startup-context size predictable on chatty days where the 24h
+       window has not yet rotated.
+
+    Pass ``warm=`` to enable the size-based eviction to actually persist
+    evicted entries; without it, overflowed entries are simply dropped.
+    """
+
     def __init__(
         self,
         workspace: Path,
         *,
         snippet_chars: int = _DEFAULT_SNIPPET,
+        max_bytes: int = _DEFAULT_MAX_BYTES,
+        warm: "WarmMemory | None" = None,
     ) -> None:
         self.workspace = Path(workspace)
         self.path = self.workspace / "data" / "memory" / "hot.md"
         self.snippet_chars = max(100, int(snippet_chars))
+        # 4 KB lower bound — anything smaller can't even hold the preamble +
+        # one truncated entry, which would defeat the point of HOT.
+        self.max_bytes = max(4096, int(max_bytes))
+        self._warm = warm
         self._lock = asyncio.Lock()
 
     # Kept for backward-compat with callers that referenced .db_path.
@@ -107,6 +135,30 @@ class HotMemory:
             await asyncio.to_thread(
                 self._append_sync, chat_id, source_tag, user_text, agent_text
             )
+            evicted = await asyncio.to_thread(self._enforce_cap_sync)
+        # Push evicted entries to WARM OUTSIDE the lock — WarmMemory has its
+        # own lock and we don't want to hold ours during external I/O.
+        if evicted and self._warm is not None:
+            try:
+                await self._warm.init()
+                await self._warm.append_entries(
+                    [
+                        {
+                            "ts": s["ts_iso"],
+                            "source_tag": s["source_tag"],
+                            "user_text": s["user_text"],
+                            "agent_text": s["agent_text"],
+                        }
+                        for s in evicted
+                    ]
+                )
+                log.info(
+                    "hot_cap_evicted",
+                    evicted=len(evicted),
+                    max_bytes=self.max_bytes,
+                )
+            except Exception as e:  # noqa: BLE001 — cap eviction must not break send
+                log.warning("hot_cap_warm_push_failed", error=str(e))
 
     def _append_sync(
         self,
@@ -169,6 +221,46 @@ class HotMemory:
         if deleted > 0:
             self._rewrite_sync(kept)
         return deleted
+
+    def _enforce_cap_sync(self) -> list[dict]:
+        """Drop oldest sections until file ≤ ``max_bytes``. Returns evicted."""
+        if not self.path.exists():
+            return []
+        try:
+            size = self.path.stat().st_size
+        except OSError:
+            return []
+        if size <= self.max_bytes:
+            return []
+        sections = self._read_sections_sync()
+        if not sections:
+            return []
+        # Cheap approximation: re-render each section and shave from the head
+        # until the running total + preamble fits the cap. Eviction is a
+        # rare event so the extra rendering is acceptable.
+        rendered = [
+            _format_section(
+                ts=s["ts"],
+                chat_id=s["chat_id"],
+                source_tag=s["source_tag"],
+                user_text=s["user_text"],
+                agent_text=s["agent_text"],
+                snippet_chars=self.snippet_chars,
+            ).encode("utf-8")
+            for s in sections
+        ]
+        preamble_bytes = len(_HEADER_PREAMBLE.encode("utf-8"))
+        total = preamble_bytes + sum(len(r) for r in rendered)
+        evicted: list[dict] = []
+        i = 0
+        while total > self.max_bytes and i < len(sections):
+            total -= len(rendered[i])
+            evicted.append(sections[i])
+            i += 1
+        if not evicted:
+            return []
+        self._rewrite_sync(sections[i:])
+        return evicted
 
     async def read_older_than(self, hours: int = 24) -> list[dict]:
         """Return raw section dicts older than the cutoff (no mutation)."""

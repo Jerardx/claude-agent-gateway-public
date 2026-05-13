@@ -186,8 +186,13 @@ async def _run() -> int:
 
     scheduler = AsyncIOScheduler(timezone="UTC")
     for name, cfg in enabled.items():
-        hot = HotMemory(Path(cfg.workspace), snippet_chars=cfg.hot_snippet_chars)
         warm = WarmMemory(Path(cfg.workspace))
+        hot = HotMemory(
+            Path(cfg.workspace),
+            snippet_chars=cfg.hot_snippet_chars,
+            max_bytes=cfg.hot_max_bytes,
+            warm=warm,
+        )
         cold = ColdMemory(Path(cfg.workspace))
         await hot.init()
         await warm.init()
