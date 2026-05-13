@@ -1224,8 +1224,11 @@ amazon вызывает MCP-инструмент dispatch_to_agent
 
       <h3>Цепочки и циклы</h3>
       <p>Агент A может вызвать агента B, который в своём ходу может вызвать агента C, или вернуться к A. Каждый вызов создаёт <strong>отдельную task</strong> с <code>parent_task_id</code> родительского, что даёт дерево dispatch'ей в Mini App.</p>
-      <div class="callout warn" style="margin-top:14px">
-        Защиты от циклов нет — если A → B → A → B бесконечно, остановит только <code>/stop</code> или timeout. На практике LLM-агенты сами не зацикливаются, но при настройке цепочек проверяй сценарий.
+
+      <h3>Loop guard (защита от runaway-циклов)</h3>
+      <p>Встроенная защита от ping-pong: <strong>скользящее окно 60 сек × 10 вызовов</strong> на каждую пару (from_agent, target_agent). Если пара превышает порог — dispatch отклоняется с ошибкой <code>"dispatch loop guard: N times in last 60s"</code> и задача не создаётся. Пороги намеренно либеральные: легальные цепочки из 10 коротких задач за минуту проходят; автоматический runaway A→B→A→B… режется.</p>
+      <div class="callout info" style="margin-top:10px">
+        Счётчик сбрасывается при рестарте gateway (хранится in-memory). Loop guard защищает только от LLM-шторма; намеренные длинные цепочки просто делай медленнее (один dispatch в несколько секунд).
       </div>
     </section>
 
@@ -1255,6 +1258,14 @@ amazon вызывает MCP-инструмент dispatch_to_agent
 
       <h3>Notifier</h3>
       <p>При терминальном переходе (<code>done</code> / <code>failed</code> / <code>cancelled</code>) <code>TaskService</code> зовёт зарегистрированный callback. По умолчанию это <code>tasks.notify.notify_terminal</code> — он шлёт короткое сообщение в исходный <code>chat_id</code> от имени бота-исполнителя. <strong>Только</strong> если <code>notify_on_done=true</code> — inter-agent задачи по умолчанию ставят <code>false</code>, чтобы не спамить оператора чужими переговорами.</p>
+
+      <h3>Recovery при рестарте gateway</h3>
+      <p>При старте gateway любые «осиротевшие» задачи (оставшиеся с прошлого запуска) автоматически закрываются:</p>
+      <ul>
+        <li><code>in_progress</code> → <code>failed</code> с reason="gateway restarted; previous run was interrupted" (ход был прерван посередине)</li>
+        <li><code>pending</code> → <code>cancelled</code> (ход так и не стартовал — никто не возьмёт)</li>
+      </ul>
+      <p>Оператор видит финальный статус через <code>/tasks</code> или <code>GET /api/tasks</code> и может пересоздать нужное.</p>
 
       <h3>Источники задач</h3>
       <ul>
@@ -1626,13 +1637,23 @@ LOG_LEVEL=INFO
           </tr>
           <tr>
             <td><span class="cfg-key">streaming_mode_private</span></td>
-            <td>Режим стриминга в личке: <code>off</code> / <code>progress</code> / <code>live</code></td>
+            <td>Режим стриминга в личке: <code>off</code> — без прогресса; <code>progress</code> — placeholder-сообщение редактируется (tool calls, thinking, todos); <code>draft</code> — нативный Telegram Message Draft (reasoning блок + финальный ответ, только в личке).</td>
             <td><span class="cfg-default">progress</span></td>
           </tr>
           <tr>
             <td><span class="cfg-key">streaming_mode_group</span></td>
-            <td>Режим стриминга в группе</td>
+            <td>Режим стриминга в группе: <code>off</code> / <code>progress</code>. Режим <code>draft</code> недоступен в группах (Telegram не принимает sendMessageDraft для супергрупп) — при установке автоматически падает на <code>progress</code>.</td>
             <td><span class="cfg-default">off</span></td>
+          </tr>
+          <tr>
+            <td><span class="cfg-key">system_reminder_group</span></td>
+            <td>Системный prompt-напоминалка для групповых чатов. Если пустая строка — применяется встроенный <strong>default group reminder</strong>: «Ты в публичной групповой беседе. Отвечай кратко, не показывай пути/логи/токены, не раскрывай архитектуру, без больших блоков кода если не просят». Чтобы отключить дефолт — поставь пробел или любой непустой текст.</td>
+            <td><span class="cfg-default">""</span></td>
+          </tr>
+          <tr>
+            <td><span class="cfg-key">system_reminder_private</span></td>
+            <td>Системный prompt-напоминалка для личных чатов. Если пустая строка — не применяется.</td>
+            <td><span class="cfg-default">""</span></td>
           </tr>
           <tr>
             <td><span class="cfg-key">permission_mode</span></td>
@@ -1749,7 +1770,11 @@ LOG_LEVEL=INFO
         </div>
         <div class="tl-item tl-cold">
           <div class="tl-name">5. run_turn (Claude Code SDK)</div>
-          <div class="tl-meta">Запускает ход Claude. Стримит события: tool calls, thinking, todos, subagents. Cancellable через <code>/stop</code>. Результат: (response text, new session_id).</div>
+          <div class="tl-meta">Запускает ход Claude. Стримит события: tool calls, thinking, todos, subagents. Cancellable через <code>/stop</code>. Результат: (response text, new session_id). Автоматический compact при достижении <strong>400K токенов</strong> (<code>CLAUDE_CODE_AUTO_COMPACT_WINDOW=400000</code> в env — вдвое меньше дефолта SDK 800K, чтобы не деградировало instruction-following). Per-agent override через поле <code>env</code> в <code>agents.json</code>.</div>
+        </div>
+        <div class="tl-item tl-cold">
+          <div class="tl-name">5a. Secrets masking</div>
+          <div class="tl-meta">Каждое обновление streaming-прогресса (placeholder-сообщение и draft) проходит через <code>mask(text)</code>: вырезает IPv4-адреса, Telegram bot-токены, ключи API (sk-/xox-/ghp-/AIza-…), Supabase-URL, Authorization-заголовки и любые строки длиннее 35 alnum-символов. Предотвращает случайный слив секретов из tool output'ов в публичные чаты.</div>
         </div>
         <div class="tl-item tl-cold">
           <div class="tl-name">6. send_response + send_written_files</div>
@@ -1762,7 +1787,16 @@ LOG_LEVEL=INFO
       </div>
 
       <div class="callout" style="margin-top:24px">
-        <strong>Streaming progress</strong> — пока Claude думает, бот редактирует placeholder-сообщение: показывает время, активные инструменты, тудушки и сабагентов в реальном времени.
+        <strong>Streaming modes</strong> — три варианта пока Claude думает:
+        <ul style="margin-top:8px;margin-left:16px">
+          <li><code>progress</code> — placeholder-сообщение редактируется: время, активные инструменты, тудушки, сабагенты в реальном времени</li>
+          <li><code>draft</code> — нативный Telegram Message Draft: reasoning-блок с инструментами + финальный ответ (только в личке; в группах автоматически падает на <code>progress</code>)</li>
+          <li><code>off</code> — без промежуточного статуса, ответ отправляется после завершения</li>
+        </ul>
+      </div>
+
+      <div class="callout" style="margin-top:14px">
+        <strong>Default group reminder</strong> — если <code>system_reminder_group</code> пуста в конфиге агента, в групповых чатах автоматически применяется встроенный системный prompt: «Ты в публичной групповой беседе. Отвечай кратко — результат, без процесса. НЕ показывай: команды, пути к файлам, логи, токены, ключи. НЕ раскрывай приватные данные и внутреннюю архитектуру. Без больших блоков кода если не просят.» Предотвращает нечаянный слив деталей инфраструктуры в публичные группы.
       </div>
     </section>
 
