@@ -56,28 +56,70 @@ async def handle_status(
     hot: HotMemory,
     active_tasks: ActiveTasks,
 ) -> None:
-    chat_id = message.chat.id
-    sid = await session_store.get(agent_name, chat_id)
-    stats = await hot.stats()
-    workspace = hot.workspace
-    warm = WarmMemory(workspace)
-    cold = ColdMemory(workspace)
-    hot_kb = (stats.get("size_bytes", 0) or 0) // 1024
-    warm_kb = (await warm.size_bytes()) // 1024
-    cold_kb = (await cold.size_bytes()) // 1024
-    active = await active_tasks.is_active(agent_name, chat_id)
+    """Show status for ALL registered agents in this chat.
 
-    sid_short = (sid[:8] + "…") if sid else "—"
-    text = (
-        f"<b>{agent_name}</b>\n"
-        f"chat: <code>{chat_id}</code>\n"
-        f"session: <code>{sid_short}</code>\n"
-        f"active: {'⏳ yes' if active else 'no'}\n"
-        f"HOT: {stats['count']} entries / {hot_kb} KB\n"
-        f"WARM: {warm_kb} KB\n"
-        f"COLD: {cold_kb} KB"
-    )
-    await message.answer(text, parse_mode="HTML")
+    Earlier versions only reported the agent that received the command;
+    now we iterate :class:`AgentRegistry` so the operator gets a single
+    bird's-eye snapshot regardless of which bot they pinged.
+    """
+    from claude_agent.memory.cold import ColdMemory as _ColdMemory
+    from claude_agent.memory.warm import WarmMemory as _WarmMemory
+    from claude_agent.runner.agent_registry import AgentRegistry
+
+    chat_id = message.chat.id
+    names = AgentRegistry.names()
+    if not names:
+        await message.answer("Нет зарегистрированных агентов.")
+        return
+
+    lines: list[str] = [
+        f"<b>chat:</b> <code>{chat_id}</code>",
+        "",
+    ]
+    # Mark the responding agent so the operator sees who's actually
+    # replying. Useful in multi-bot groups where any bot can answer /status.
+    for idx, name in enumerate(names):
+        handle = AgentRegistry.get(name)
+        if handle is None:
+            continue
+
+        try:
+            sid = await handle.session_store.get(name, chat_id)
+        except Exception:  # noqa: BLE001
+            sid = None
+        try:
+            stats = await handle.hot.stats()
+        except Exception:  # noqa: BLE001
+            stats = {"count": 0, "size_bytes": 0}
+        try:
+            warm_kb = (await _WarmMemory(handle.hot.workspace).size_bytes()) // 1024
+        except Exception:  # noqa: BLE001
+            warm_kb = 0
+        try:
+            cold_kb = (await _ColdMemory(handle.hot.workspace).size_bytes()) // 1024
+        except Exception:  # noqa: BLE001
+            cold_kb = 0
+        try:
+            active = await handle.active_tasks.is_active(name, chat_id)
+        except Exception:  # noqa: BLE001
+            active = False
+
+        hot_kb = (stats.get("size_bytes", 0) or 0) // 1024
+        sid_short = (sid[:8] + "…") if sid else "—"
+        tag = " <i>← you</i>" if name == agent_name else ""
+
+        if idx > 0:
+            lines.append("")  # blank line between agents
+        lines.append(f"<b>{name}</b> (@{handle.bot_username or '?'}){tag}")
+        lines.append(f"session: <code>{sid_short}</code>")
+        lines.append(f"active: {'⏳ yes' if active else 'no'}")
+        lines.append(
+            f"HOT: {stats.get('count', 0)} entries / {hot_kb} KB"
+        )
+        lines.append(f"WARM: {warm_kb} KB")
+        lines.append(f"COLD: {cold_kb} KB")
+
+    await message.answer("\n".join(lines), parse_mode="HTML")
 
 
 async def handle_reset(
@@ -142,18 +184,17 @@ async def handle_compact(
 
 
 async def handle_tasks(message: Message, agent_name: str) -> None:
-    """Show the last 10 tasks for this agent — quick CLI alternative to Mini App.
+    """Last 15 tasks across ALL agents, newest first.
 
-    Pulls straight from TaskService so it stays consistent with what
-    ``/api/tasks`` would return. Format is plain text, compact, easy to
-    read on mobile.
+    Each row carries the owning agent inline so you don't have to switch
+    contexts. Active counts per agent are summarised on the first line.
+    Direct read from TaskService — same data Mini App will get.
     """
-    # Import lazily — keeps the module load light when tasks subsystem is
-    # disabled (which today is impossible, but cheap insurance).
-    from claude_agent.tasks.models import TaskStatus
-    from claude_agent.tasks.store import TaskStore
-    from claude_agent.tasks.service import TaskService
+    from claude_agent.runner.agent_registry import AgentRegistry
     from claude_agent.settings import PROJECT_ROOT
+    from claude_agent.tasks.models import TaskStatus
+    from claude_agent.tasks.service import TaskService
+    from claude_agent.tasks.store import TaskStore
 
     db_path = PROJECT_ROOT / "data" / "gateway.db"
     if not db_path.exists():
@@ -162,10 +203,22 @@ async def handle_tasks(message: Message, agent_name: str) -> None:
 
     store = TaskStore(db_path)
     svc = TaskService(store)
-    rows = await svc.list(agent=agent_name, limit=10)
 
-    if not rows:
-        await message.reply(f"<b>{agent_name}</b>: задач нет.", parse_mode="HTML")
+    # Per-agent live counters first — gives at-a-glance load picture.
+    names = AgentRegistry.names()
+    header_bits: list[str] = []
+    for name in names:
+        pending = await svc.count(agent=name, status=TaskStatus.PENDING)
+        in_progress = await svc.count(agent=name, status=TaskStatus.IN_PROGRESS)
+        if pending or in_progress:
+            header_bits.append(
+                f"<b>{name}</b>: {in_progress}⟳ {pending}○"
+            )
+
+    # Global list, newest 15, no agent filter.
+    rows = await svc.list(limit=15)
+    if not rows and not header_bits:
+        await message.answer("Задач пока нет.")
         return
 
     icon = {
@@ -176,12 +229,19 @@ async def handle_tasks(message: Message, agent_name: str) -> None:
         TaskStatus.CANCELLED: "⊘",
     }
 
-    lines = [f"<b>{agent_name}</b> — последние {len(rows)} задач:"]
+    lines: list[str] = []
+    if header_bits:
+        lines.append(" · ".join(header_bits))
+        lines.append("")
+    lines.append(f"<b>Последние {len(rows)} задач:</b>")
     for t in rows:
         glyph = icon.get(t.status, "·")
-        title = t.title[:55] + ("…" if len(t.title) > 55 else "")
+        title = t.title[:50] + ("…" if len(t.title) > 50 else "")
         ts = t.created_at.strftime("%m-%d %H:%M")
-        lines.append(f"<code>#{t.id:>3}</code> {glyph} {ts}  {title}")
+        lines.append(
+            f"<code>#{t.id:>3}</code> {glyph} {ts} "
+            f"<i>{t.agent}</i>  {title}"
+        )
     await message.answer("\n".join(lines), parse_mode="HTML")
 
 
