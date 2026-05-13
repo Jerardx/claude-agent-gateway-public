@@ -130,6 +130,11 @@ async def _run_claude(prompt: str) -> str | None:
     the agent's CLAUDE.md (which itself @-includes hot.md/warm.md). That
     saves both tokens and a recursion risk (compressing HOT while HOT is in
     the prompt would be a footgun).
+
+    The prompt is fed via **stdin**, not as a CLI argument. Windows'
+    CreateProcess caps the whole command line at ~32K chars (UNICODE_STRING_MAX),
+    and a batch of 30+ HOT sections at snippet_chars=2000 easily blows past
+    that with ``WinError 206``. Stdin has no such limit on any platform.
     """
     claude_bin = shutil.which("claude")
     if not claude_bin:
@@ -142,7 +147,6 @@ async def _run_claude(prompt: str) -> str | None:
             proc = await asyncio.create_subprocess_exec(
                 claude_bin,
                 "-p",
-                prompt,
                 "--model",
                 _MODEL,
                 "--output-format",
@@ -150,6 +154,7 @@ async def _run_claude(prompt: str) -> str | None:
                 "--permission-mode",
                 "default",
                 cwd=str(tmpdir),
+                stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
@@ -159,7 +164,8 @@ async def _run_claude(prompt: str) -> str | None:
 
         try:
             stdout, stderr = await asyncio.wait_for(
-                proc.communicate(), timeout=_TIMEOUT_SEC
+                proc.communicate(input=prompt.encode("utf-8")),
+                timeout=_TIMEOUT_SEC,
             )
         except asyncio.TimeoutError:
             log.warning("claude_timeout", timeout_sec=_TIMEOUT_SEC)
