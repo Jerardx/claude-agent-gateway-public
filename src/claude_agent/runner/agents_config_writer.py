@@ -37,10 +37,20 @@ def _atomic_write_json(path: Path, data: dict[str, Any]) -> None:
 _CLAUDE_MD_TEMPLATE = """\
 @../../CLAUDE.md
 
-## Память агента
+## Память агента (читай по требованию)
 
-@data/memory/hot.md
-@data/memory/warm.md
+Файлы памяти **НЕ инлайнятся** в твой prompt автоматически — это
+экономит контекст. Внутри одной сессии Claude Code сам помнит
+предыдущие обмены через SDK session resume; эти файлы нужны для длинной
+памяти:
+
+- `data/memory/hot.md` — последние ~24 часа, секциями. Открывай через
+  `Read` если оператор спрашивает «что мы обсуждали утром / помнишь X»,
+  или если нужен контекст после рестарта gateway.
+- `data/memory/warm.md` — до 14 дней сжатых однострочников.
+- `data/memory/cold.md` + `data/memory/archive/*.md` — долгосрочный архив.
+
+> Не читай эти файлы превентивно — открывай только когда вопрос явно про прошлое.
 
 ## Роль
 Ты `{name}` — agent создан через `/createbot` от {creator_id}.
@@ -69,7 +79,8 @@ async def append_agent(
     """Add a new agent section to agents.json. Backs up the file first.
 
     Also creates `workspaces/<name>/CLAUDE.md` (per-agent identity that
-    @-includes the root CLAUDE.md and own memory files) plus empty
+    @-includes the root CLAUDE.md and describes memory files; memory itself
+    is read on demand via the Read tool, not auto-included) plus empty
     `data/memory/` and `data/inbox/` subdirs inside the new workspace.
 
     Returns the newly-inserted agent block (the full effective config).

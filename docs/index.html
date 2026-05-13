@@ -1429,9 +1429,9 @@ async function listTasks(agent?: string, status?: string) {
     ├── CLAUDE.md                 # identity (@-includes root CLAUDE.md + per-agent specifics)
     └── data/
         ├── memory/
-        │   ├── hot.md            # rolling 24h + hard cap по размеру, @-included в CLAUDE.md
-        │   ├── warm.md           # 14 дней, читается через Read по требованию
-        │   ├── cold.md           # WARM-секции старше 14 дней, читается через Read
+        │   ├── hot.md            # rolling 24h + hard cap, Клод читает через Read
+        │   ├── warm.md           # 14 дней, Клод читает через Read
+        │   ├── cold.md           # WARM-секции старше 14 дней, Клод читает через Read
         │   └── archive/
         │       └── YYYY-MM.md    # помесячные архивы (когда cold.md > 5 KB)
         └── inbox/                # скачанные файлы (фото, документы)</code></pre>
@@ -1687,20 +1687,22 @@ LOG_LEVEL=INFO
     <section class="section" id="memory">
       <h2>Архитектура памяти</h2>
 
-      <p>Все три уровня — обычные markdown-файлы в <code>workspaces/&lt;agent&gt;/data/memory/</code>. В каждый turn агента <strong>инлайнится только HOT</strong> через <code>@data/memory/hot.md</code> в per-agent <code>CLAUDE.md</code>. WARM и COLD доступны через <code>Read</code> по запросу — это сделано чтобы не раздувать startup-контекст на каждом обмене сообщениями.</p>
+      <p>Все три уровня — обычные markdown-файлы в <code>workspaces/&lt;agent&gt;/data/memory/</code>. <strong>Ни один из них не инлайнится в prompt автоматически</strong> — per-agent <code>CLAUDE.md</code> только перечисляет файлы текстом и описывает, когда их стоит открыть. Чтение происходит через инструмент <code>Read</code> по решению самого агента: если оператор спрашивает «что мы обсуждали утром» — Клод откроет <code>hot.md</code>; если спрашивает «что было неделю назад» — <code>warm.md</code>; и так далее.</p>
+
+      <p>Внутри одной сессии непрерывность диалога обеспечивает <strong>SDK session resume</strong> (resume_session_id хранится в <code>data/gateway.db</code> per (agent, chat_id)). Файлы памяти нужны для длинной памяти за пределами текущей сессии и после рестартов gateway.</p>
 
       <div class="timeline">
         <div class="tl-item tl-hot">
           <div class="tl-name">🔴 HOT — <code>data/memory/hot.md</code></div>
-          <div class="tl-meta">Последние ~24 часа, но с <strong>hard cap по размеру файла</strong> (default 20 KB, override через <code>hot_max_bytes</code> в <code>agents.json</code>). Каждый ход — секция с timestamp / chat_id / source_tag + user_text + agent_text. Каждая сторона обрезается до <code>hot_snippet_chars</code> (default 2000). Eviction двусторонняя: (1) ежедневно в <strong>05:00 UTC</strong> или вручную через <code>/compact</code> — записи старше 24ч уходят в WARM через Sonnet-сжатие; (2) <strong>на каждом append</strong> — если файл превысил cap, самые старые секции мгновенно эвакуируются в WARM (без LLM, механическим сжатием).</div>
+          <div class="tl-meta">Последние ~24 часа с <strong>hard cap по размеру файла</strong> (default 20 KB, <code>hot_max_bytes</code> в <code>agents.json</code>). Каждый ход — секция с timestamp / chat_id / source_tag + user_text + agent_text. Каждая сторона обрезается до <code>hot_snippet_chars</code> (default 2000). Eviction двусторонняя: (1) ежедневно в <strong>05:00 UTC</strong> или вручную через <code>/compact</code> — записи старше 24ч уходят в WARM через Sonnet-сжатие; (2) <strong>на каждом append</strong> — если файл превысил cap, самые старые секции мгновенно эвакуируются в WARM (без LLM, механическим сжатием). Не инлайнится в prompt — агент открывает через <code>Read</code>.</div>
         </div>
         <div class="tl-item tl-warm">
           <div class="tl-name">🟡 WARM — <code>data/memory/warm.md</code></div>
-          <div class="tl-meta">До 14 дней. Сжатые однострочники <code>HH:MM [tag] user → agent</code>, сгруппированные по датам. <strong>Не инлайнится</strong> в каждый turn — открывается через <code>Read</code> когда агенту нужен retrospect. Ротируется в COLD ежедневно в <strong>04:30 UTC</strong>.</div>
+          <div class="tl-meta">До 14 дней. Сжатые однострочники <code>HH:MM [tag] user → agent</code>, сгруппированные по датам. Не инлайнится — открывается через <code>Read</code> когда нужен retrospect за неделю. Ротируется в COLD ежедневно в <strong>04:30 UTC</strong>.</div>
         </div>
         <div class="tl-item tl-cold">
           <div class="tl-name">🔵 COLD — <code>data/memory/cold.md</code> + <code>data/memory/archive/YYYY-MM.md</code></div>
-          <div class="tl-meta">Долгосрочный архив. WARM-секции старше 14 дней дописываются в <code>cold.md</code>. Когда файл превышает <strong>5 KB</strong>, ежедневный джоб в 21:00 UTC переносит весь контент в помесячный архив <code>archive/YYYY-MM.md</code> и обнуляет <code>cold.md</code>. Архивы не подключаются автоматически — Клод читает их через <code>Read</code> по необходимости.</div>
+          <div class="tl-meta">Долгосрочный архив. WARM-секции старше 14 дней дописываются в <code>cold.md</code>. Когда файл превышает <strong>5 KB</strong>, ежедневный джоб в 21:00 UTC переносит весь контент в помесячный архив <code>archive/YYYY-MM.md</code> и обнуляет <code>cold.md</code>. Не инлайнится — Клод открывает через <code>Read</code> по необходимости.</div>
         </div>
       </div>
 
@@ -1716,11 +1718,11 @@ LOG_LEVEL=INFO
       </table>
 
       <div class="callout info">
-        <strong>Зачем cap на HOT.</strong> Без cap-а файл рос неограниченно на активной сессии (десятки сообщений в день) — а он @-инлайнится в каждый turn, то есть каждое сообщение тащит в системный prompt всю переписку за сутки. На больших сессиях это могло доходить до 30-40K токенов только на «память», до того как пользователь что-то напишет. Cap 20 KB удерживает HOT в стабильных рамках ~5-15 последних записей независимо от того, сколько раз бот рестартовал и крутится ли cron.
+        <strong>Почему ничего не инлайнится.</strong> Раньше HOT и WARM @-инлайнились в per-agent <code>CLAUDE.md</code> — каждый turn тащил в системный prompt всю переписку за сутки + сжатую неделю. На активной сессии это 30-40K токенов <em>до</em> сообщения пользователя, кэш Anthropic инвалидируется на каждом append в hot.md. Сейчас prompt содержит только инструкции «если нужно прошлое — открой такой-то файл», Клод сам решает. Экономия — кратная, особенно на длинных сессиях.
       </div>
 
       <div class="callout info">
-        <strong>Историческая заметка.</strong> HOT раньше жил в SQLite, но Claude Code не подцепляет SQLite через <code>@-include</code> — слой памяти был фактически мёртвым. С переходом на markdown HOT подключается нативно через <code>@data/memory/hot.md</code> в per-agent <code>CLAUDE.md</code>. WARM/COLD когда-то тоже инлайнились — отказались ради экономии токенов и предсказуемого размера startup-контекста.
+        <strong>Историческая заметка.</strong> HOT раньше жил в SQLite — Claude Code не подцеплял его через <code>@-include</code>, слой памяти был фактически мёртвым. С переходом на markdown файлы стали инлайниться через <code>@</code>, что начало бить по контексту. Финальный вариант — ленивое чтение через <code>Read</code> по запросу — даёт и работающую память, и экономию токенов.
       </div>
     </section>
 
@@ -1743,7 +1745,7 @@ LOG_LEVEL=INFO
         </div>
         <div class="tl-item tl-warm">
           <div class="tl-name">4. compose_prompt</div>
-          <div class="tl-meta">Собирает текст пользовательского сообщения: forum topic → forward prefix → reply block → links → attachments → user text. HOT подключён к Клоду нативно через <code>@data/memory/hot.md</code> в per-agent <code>CLAUDE.md</code> — отдельно в prompt не инжектится. WARM/COLD не инлайнятся.</div>
+          <div class="tl-meta">Собирает текст пользовательского сообщения: forum topic → forward prefix → reply block → links → attachments → user text. Файлы памяти (HOT/WARM/COLD) в prompt не инжектятся — per-agent <code>CLAUDE.md</code> текстом описывает их и Клод читает по решению через <code>Read</code>.</div>
         </div>
         <div class="tl-item tl-cold">
           <div class="tl-name">5. run_turn (Claude Code SDK)</div>
