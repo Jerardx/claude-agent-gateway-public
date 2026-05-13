@@ -1698,7 +1698,7 @@ LOG_LEVEL=INFO
         </div>
         <div class="tl-item tl-warm">
           <div class="tl-name">🟡 WARM — <code>data/memory/warm.md</code></div>
-          <div class="tl-meta">До 14 дней. Сжатые однострочники <code>HH:MM [tag] user → agent</code>, сгруппированные по датам. Не инлайнится — открывается через <code>Read</code> когда нужен retrospect за неделю. Ротируется в COLD ежедневно в <strong>04:30 UTC</strong>.</div>
+          <div class="tl-meta">До 14 дней. Сжатые однострочники <code>HH:MM [tag] user → agent</code>, сгруппированные по датам. <strong>Newest-first</strong>: даты сортируются по убыванию (свежие сверху), внутри каждой даты записи тоже от позднего к раннему. Claude читает файл сверху вниз — свежее всегда первое, ходить вглубь нужно только если недавнего контекста не хватает. Не инлайнится — открывается через <code>Read</code> когда нужен retrospect. Ротируется в COLD ежедневно в <strong>04:30 UTC</strong>.</div>
         </div>
         <div class="tl-item tl-cold">
           <div class="tl-name">🔵 COLD — <code>data/memory/cold.md</code> + <code>data/memory/archive/YYYY-MM.md</code></div>

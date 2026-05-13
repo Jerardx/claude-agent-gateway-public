@@ -169,6 +169,8 @@ HOT — data/memory/hot.md       (НЕ инлайнится; Claude читает
 
 WARM — data/memory/warm.md     (НЕ инлайнится; Claude читает через Read)
   • однострочные факты, сгруппированные по датам
+  • newest-first: свежие даты сверху, внутри даты — позднее время сверху
+    (Claude читает сверху вниз и останавливается когда достаточно)
   • 04:30 UTC: секции >14 дней → COLD
 
 COLD — data/memory/cold.md + data/memory/archive/YYYY-MM.md   (НЕ инлайнится)

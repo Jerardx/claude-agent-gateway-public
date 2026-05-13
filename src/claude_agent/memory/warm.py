@@ -1,23 +1,30 @@
 """WARM memory — markdown file inside agent workspace.
 
-Receives entries trimmed from HOT (older than 24h). Stores as flat dated
-sections so Claude can read the file as plain context via @-include or Read.
+Receives entries trimmed from HOT (older than 24h). Stored as flat dated
+sections so Claude can read the file as plain context via the ``Read``
+tool on demand (not @-included).
 
-File path: <workspace>/_memory/warm.md
+File path: ``<workspace>/data/memory/warm.md``
 
-Format:
+Format (NEWEST first — date sections sorted descending, lines within each
+section sorted by HH:MM descending). Claude reads top-down, so putting
+fresh entries first means it sees the most relevant data first and can
+stop early if it's enough::
+
     # WARM memory
 
-    ## 2026-04-29
-    - 14:16 [own_voice] user said X → agent did Y
-    - 15:42 [own_text] ...
-
     ## 2026-04-30
-    - ...
+    - 16:05 [own_text] ...
+    - 09:12 [own_voice] ...
+
+    ## 2026-04-29
+    - 15:42 [own_text] ...
+    - 14:16 [own_voice] ...
 """
 from __future__ import annotations
 
 import asyncio
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -25,9 +32,17 @@ from claude_agent.logging_setup import get_logger
 
 log = get_logger("memory.warm")
 
-_HEADER = "# WARM memory\n\n_Rolling 14 days of trimmed conversation snippets._\n\n"
+_HEADER = "# WARM memory\n\n_Rolling 14 days of trimmed conversation snippets. Newest entries first._\n\n"
 _USER_SNIPPET = 80
 _AGENT_SNIPPET = 140
+# Pulls the "HH:MM" out of a WARM line like "- 14:16 [tag]: text".
+# Unknown times sink to the bottom inside their date section.
+_HHMM_RE = re.compile(r"^-\s+(\d{2}:\d{2})\b")
+
+
+def _warm_line_hhmm(line: str) -> str:
+    m = _HHMM_RE.match(line)
+    return m.group(1) if m else "00:00"
 
 
 def _shorten(s: str, limit: int) -> str:
@@ -75,8 +90,17 @@ class WarmMemory:
             await asyncio.to_thread(self._append_sync, entries)
 
     def _append_sync(self, entries: list[dict]) -> None:
-        # group by date prefix
+        # Pull existing bullet lines out, grouped by date, so we can merge
+        # the new batch into the same date sections instead of appending a
+        # duplicate "## YYYY-MM-DD" block.
+        existing = self.path.read_text(encoding="utf-8") if self.path.exists() else _HEADER
         by_date: dict[str, list[str]] = {}
+        for date, body in self._split_by_date(existing):
+            for raw_line in body.split("\n"):
+                line = raw_line.rstrip()
+                if line.startswith("- "):
+                    by_date.setdefault(date, []).append(line)
+
         for e in entries:
             ts = e.get("ts", "")
             date = ts[:10] if len(ts) >= 10 else "unknown"
@@ -90,9 +114,13 @@ class WarmMemory:
                 )
             by_date.setdefault(date, []).append(line)
 
-        existing = self.path.read_text(encoding="utf-8") if self.path.exists() else _HEADER
-        out_lines = [existing.rstrip()]
-        for date in sorted(by_date.keys()):
+        # Newest first: within each date sort by HH:MM descending, and emit
+        # date sections themselves in descending date order.
+        for date in by_date:
+            by_date[date].sort(key=_warm_line_hhmm, reverse=True)
+
+        out_lines: list[str] = [_HEADER.rstrip()]
+        for date in sorted(by_date.keys(), reverse=True):
             out_lines.append("")
             out_lines.append(f"## {date}")
             out_lines.extend(by_date[date])
