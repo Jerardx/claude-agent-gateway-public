@@ -33,6 +33,7 @@ async def handle_help(message: Message, agent_name: str) -> None:
         f"/new      — начать новый разговор (новая сессия)\n"
         f"/reset    — то же что /new\n"
         f"/compact  — вручную сжать память (HOT→WARM→COLD)\n"
+        f"/tasks    — последние 10 задач этого агента (статусы)\n"
         f"/createbot &lt;name&gt; — создать нового бота через BotFather и добавить в конфиг\n"
         f"/help     — это сообщение",
         parse_mode="HTML",
@@ -140,6 +141,50 @@ async def handle_compact(
         await message.reply("📦 Сжатие выполнено.\n" + "\n".join(parts))
 
 
+async def handle_tasks(message: Message, agent_name: str) -> None:
+    """Show the last 10 tasks for this agent — quick CLI alternative to Mini App.
+
+    Pulls straight from TaskService so it stays consistent with what
+    ``/api/tasks`` would return. Format is plain text, compact, easy to
+    read on mobile.
+    """
+    # Import lazily — keeps the module load light when tasks subsystem is
+    # disabled (which today is impossible, but cheap insurance).
+    from claude_agent.tasks.models import TaskStatus
+    from claude_agent.tasks.store import TaskStore
+    from claude_agent.tasks.service import TaskService
+    from claude_agent.settings import PROJECT_ROOT
+
+    db_path = PROJECT_ROOT / "data" / "gateway.db"
+    if not db_path.exists():
+        await message.reply("Task queue ещё не инициализирована.")
+        return
+
+    store = TaskStore(db_path)
+    svc = TaskService(store)
+    rows = await svc.list(agent=agent_name, limit=10)
+
+    if not rows:
+        await message.reply(f"<b>{agent_name}</b>: задач нет.", parse_mode="HTML")
+        return
+
+    icon = {
+        TaskStatus.PENDING: "○",
+        TaskStatus.IN_PROGRESS: "⟳",
+        TaskStatus.DONE: "✓",
+        TaskStatus.FAILED: "✕",
+        TaskStatus.CANCELLED: "⊘",
+    }
+
+    lines = [f"<b>{agent_name}</b> — последние {len(rows)} задач:"]
+    for t in rows:
+        glyph = icon.get(t.status, "·")
+        title = t.title[:55] + ("…" if len(t.title) > 55 else "")
+        ts = t.created_at.strftime("%m-%d %H:%M")
+        lines.append(f"<code>#{t.id:>3}</code> {glyph} {ts}  {title}")
+    await message.answer("\n".join(lines), parse_mode="HTML")
+
+
 def build_router() -> Router:
     router = Router(name="commands")
     router.message.register(handle_start, CommandStart())
@@ -149,4 +194,5 @@ def build_router() -> Router:
     router.message.register(handle_reset, Command("new"))
     router.message.register(handle_reset, Command("reset"))
     router.message.register(handle_compact, Command("compact"))
+    router.message.register(handle_tasks, Command("tasks"))
     return router

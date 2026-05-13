@@ -14,9 +14,13 @@ from claude_agent.memory.cold import ColdMemory
 from claude_agent.memory.compress import archive_cold, rotate_warm_to_cold, trim_hot_to_warm
 from claude_agent.memory.hot import HotMemory
 from claude_agent.memory.warm import WarmMemory
-from claude_agent.runner.dispatch_server import start_dispatch_server, stop_dispatch_server
+from claude_agent.api import start_api_server, stop_api_server
+from claude_agent.runner.dispatch_handler import set_task_service
 from claude_agent.runner.sessions import SessionStore
 from claude_agent.settings import PROJECT_ROOT, load_settings
+from claude_agent.tasks.notify import notify_terminal
+from claude_agent.tasks.service import TaskService
+from claude_agent.tasks.store import TaskStore
 
 
 _LOCK_PATH = PROJECT_ROOT / "data" / ".gateway.lock"
@@ -131,6 +135,14 @@ async def _run() -> int:
     session_store = SessionStore(data_dir / "gateway.db")
     await session_store.init()
 
+    # Task queue lives in the same gateway.db. The service wires the
+    # terminal-callback to a Telegram notifier; the dispatch handler picks
+    # the service up via set_task_service so each dispatch creates a task.
+    task_store = TaskStore(data_dir / "gateway.db")
+    await task_store.init()
+    task_service = TaskService(task_store, on_terminal=notify_terminal)
+    set_task_service(task_service)
+
     scheduler = AsyncIOScheduler(timezone="UTC")
     for name, cfg in enabled.items():
         hot = HotMemory(Path(cfg.workspace), snippet_chars=cfg.hot_snippet_chars)
@@ -162,11 +174,34 @@ async def _run() -> int:
             replace_existing=True,
         )
 
+    # Reap stalled in-progress tasks once a minute (timeout sweeper).
+    scheduler.add_job(
+        _safe_run,
+        CronTrigger(minute="*"),
+        args=["task_reap_stalled", lambda svc=task_service: svc.reap_stalled()],
+        id="task-reap-stalled",
+        replace_existing=True,
+    )
+
     scheduler.start()
 
-    # Start the localhost HTTP bridge for inter-agent dispatch (no-op if
-    # gateway.webhook_enabled=false in agents.json).
-    dispatch_runner = await start_dispatch_server(settings.gateway)
+    # Start the localhost HTTP server: /internal/dispatch for stdio MCP
+    # subprocesses, /api/* for Mini App, /healthz for liveness.
+    # Picks the first enabled agent's bot_token as the WebApp HMAC key —
+    # Mini App is meant to be opened through ONE primary bot, and the same
+    # token validates initData from all of them in our setup.
+    primary_bot_token = ""
+    for _name, _cfg in enabled.items():
+        try:
+            primary_bot_token = _cfg.resolve_token()
+            break
+        except Exception:  # noqa: BLE001
+            continue
+    api_runner = await start_api_server(
+        settings.gateway,
+        task_service=task_service,
+        webapp_bot_token=primary_bot_token,
+    )
 
     log.info("starting", agents=list(enabled.keys()))
 
@@ -187,7 +222,7 @@ async def _run() -> int:
     if not tasks:
         log.warning("no agents could start — check tokens and config")
         scheduler.shutdown(wait=False)
-        await stop_dispatch_server(dispatch_runner)
+        await stop_api_server(api_runner)
         return 0
     try:
         await asyncio.gather(*tasks)
@@ -198,7 +233,7 @@ async def _run() -> int:
         await asyncio.gather(*tasks, return_exceptions=True)
     finally:
         scheduler.shutdown(wait=False)
-        await stop_dispatch_server(dispatch_runner)
+        await stop_api_server(api_runner)
     return 0
 
 
