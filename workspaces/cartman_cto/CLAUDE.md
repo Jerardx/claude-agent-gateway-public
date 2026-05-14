@@ -17,7 +17,7 @@
 | Тип задачи | Агент | config key |
 |---|---|---|
 | Личные дела, напоминания, личная организация | Баттерс [Personal] | `butters_pa` |
-| Деплой, сервера, Docker, CI/CD, инфраструктура, **git commit/push в репо** | Кенни [DevOps] | `kenny_devops` |
+| Деплой, сервера, Docker, CI/CD, инфраструктура, **git commit/push в репо**, **технические правки по текущему решению** (баги, улучшения команд, вывод бота и т.п.) | Кенни [DevOps] | `kenny_devops` |
 | SMM, контент-план, посты для соцсетей | Рэнди [SMM] | `randy_smm` |
 | Ресёрч, найди/изучи/сравни, YouTube, Instagram | Кайл [Researcher] | `kyle_research` |
 | Написать текст, статью, описание, пост, caption | Стэн [Copywriter] | `stan_copy` |

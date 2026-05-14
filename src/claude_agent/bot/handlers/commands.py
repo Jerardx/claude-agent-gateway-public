@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import asyncio
+import html as _html
+
 from aiogram import Router
 from aiogram.filters import Command, CommandStart
 from aiogram.types import Message
@@ -56,11 +59,15 @@ async def handle_status(
     hot: HotMemory,
     active_tasks: ActiveTasks,
 ) -> None:
-    """Show status for ALL registered agents in this chat.
+    """Compact, single-glance status for ALL registered agents in this chat.
 
-    Earlier versions only reported the agent that received the command;
-    now we iterate :class:`AgentRegistry` so the operator gets a single
-    bird's-eye snapshot regardless of which bot they pinged.
+    Layout: one Russian-language header line, a monospace ``<pre>`` table
+    with one row per agent, and a one-line legend. Designed to stay readable
+    in chat even with 6+ agents — the earlier "block per agent" format
+    sprawled across 30+ lines for the full South Park team.
+
+    Per-agent reads run via :func:`asyncio.gather` so adding more agents
+    doesn't proportionally slow the command down.
     """
     from claude_agent.memory.cold import ColdMemory as _ColdMemory
     from claude_agent.memory.warm import WarmMemory as _WarmMemory
@@ -72,17 +79,12 @@ async def handle_status(
         await message.answer("Нет зарегистрированных агентов.")
         return
 
-    lines: list[str] = [
-        f"<b>chat:</b> <code>{chat_id}</code>",
-        "",
-    ]
-    # Mark the responding agent so the operator sees who's actually
-    # replying. Useful in multi-bot groups where any bot can answer /status.
-    for idx, name in enumerate(names):
+    async def _collect(name: str) -> dict | None:
+        """Gather one row of stats; swallow per-field errors so a single
+        broken agent doesn't blank the whole table."""
         handle = AgentRegistry.get(name)
         if handle is None:
-            continue
-
+            return None
         try:
             sid = await handle.session_store.get(name, chat_id)
         except Exception:  # noqa: BLE001
@@ -103,23 +105,75 @@ async def handle_status(
             active = await handle.active_tasks.is_active(name, chat_id)
         except Exception:  # noqa: BLE001
             active = False
+        return {
+            "name": name,
+            "active": active,
+            "sid": sid,
+            "hot_count": int(stats.get("count", 0) or 0),
+            "hot_kb": int((stats.get("size_bytes", 0) or 0)) // 1024,
+            "warm_kb": warm_kb,
+            "cold_kb": cold_kb,
+        }
 
-        hot_kb = (stats.get("size_bytes", 0) or 0) // 1024
-        sid_short = (sid[:8] + "…") if sid else "—"
-        tag = " <i>← you</i>" if name == agent_name else ""
+    rows = [r for r in await asyncio.gather(*(_collect(n) for n in names)) if r]
+    if not rows:
+        await message.answer("Нет зарегистрированных агентов.")
+        return
 
-        if idx > 0:
-            lines.append("")  # blank line between agents
-        lines.append(f"<b>{name}</b> (@{handle.bot_username or '?'}){tag}")
-        lines.append(f"session: <code>{sid_short}</code>")
-        lines.append(f"active: {'⏳ yes' if active else 'no'}")
-        lines.append(
-            f"HOT: {stats.get('count', 0)} entries / {hot_kb} KB"
+    def _fmt_kb(kb: int) -> str:
+        # "—" instead of "0K" so a fresh agent's row reads as blank rather
+        # than a wall of zeroes — keeps the eye on agents that DO have state.
+        return f"{kb}K" if kb > 0 else "—"
+
+    def _fmt_hot(count: int, kb: int) -> str:
+        if not count and not kb:
+            return "—"
+        return f"{count}·{kb}K"
+
+    # Marker is two visible columns wide. "→ " for the responding agent,
+    # plain "  " otherwise. Keeps every name left-aligned regardless of who
+    # replied, which matters in monospace tables.
+    marked_names = [
+        ("→ " if r["name"] == agent_name else "  ") + r["name"] for r in rows
+    ]
+    NAME_W = max(len("Агент") + 2, max(len(s) for s in marked_names))
+    STAT_W = 4
+    SESS_W = 9
+    HOT_W = 9
+    SIZE_W = 5
+
+    header = (
+        f"{'Агент':<{NAME_W}}  "
+        f"{'Сост':<{STAT_W}}  "
+        f"{'Сессия':<{SESS_W}}  "
+        f"{'HOT':<{HOT_W}}  "
+        f"{'WARM':<{SIZE_W}}  "
+        f"{'COLD':<{SIZE_W}}"
+    )
+    sep = "─" * len(header)
+
+    body: list[str] = [header, sep]
+    for r, name_cell in zip(rows, marked_names, strict=True):
+        status = "●" if r["active"] else "○"
+        sid_cell = (r["sid"][:8] + "…") if r["sid"] else "—"
+        body.append(
+            f"{name_cell:<{NAME_W}}  "
+            f"{status:<{STAT_W}}  "
+            f"{sid_cell:<{SESS_W}}  "
+            f"{_fmt_hot(r['hot_count'], r['hot_kb']):<{HOT_W}}  "
+            f"{_fmt_kb(r['warm_kb']):<{SIZE_W}}  "
+            f"{_fmt_kb(r['cold_kb']):<{SIZE_W}}"
         )
-        lines.append(f"WARM: {warm_kb} KB")
-        lines.append(f"COLD: {cold_kb} KB")
 
-    await message.answer("\n".join(lines), parse_mode="HTML")
+    table = "<pre>" + _html.escape("\n".join(body)) + "</pre>"
+    out = [
+        f"💬 чат <code>{chat_id}</code> · агентов: <b>{len(rows)}</b>",
+        "",
+        table,
+        "",
+        "<i>→ отвечает · ● активен · ○ idle</i>",
+    ]
+    await message.answer("\n".join(out), parse_mode="HTML")
 
 
 async def handle_reset(
