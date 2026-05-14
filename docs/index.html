@@ -643,6 +643,10 @@
       <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M11.93 8.5a4.002 4.002 0 0 1-7.86 0H.75a.75.75 0 0 1 0-1.5H4.07a4.002 4.002 0 0 1 7.86 0h3.32a.75.75 0 0 1 0 1.5Zm-1.43-.75a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z"/></svg>
       Медиа и файлы
     </a>
+    <a href="#picker"        class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M3 2.75A2.75 2.75 0 0 1 5.75 0h4.5A2.75 2.75 0 0 1 13 2.75v10.5A2.75 2.75 0 0 1 10.25 16h-4.5A2.75 2.75 0 0 1 3 13.25Zm2.75-1.25a1.25 1.25 0 0 0-1.25 1.25v10.5c0 .69.56 1.25 1.25 1.25h4.5a1.25 1.25 0 0 0 1.25-1.25V2.75a1.25 1.25 0 0 0-1.25-1.25Zm.75 11.25a.75.75 0 0 1 .75-.75h1a.75.75 0 0 1 0 1.5h-1a.75.75 0 0 1-.75-.75Z"/></svg>
+      Inline picker
+    </a>
 
     <a href="#mcp"           class="nav-link">
       <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8.878.392a1.75 1.75 0 0 0-1.756 0l-5.25 3.045A1.75 1.75 0 0 0 1 4.951v6.098c0 .624.332 1.2.872 1.514l5.25 3.045a1.75 1.75 0 0 0 1.756 0l5.25-3.045c.54-.313.872-.89.872-1.514V4.951c0-.624-.332-1.2-.872-1.514Z"/></svg>
@@ -867,7 +871,12 @@
             <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
           </div>
           <div class="cmd-body">
-            <div class="cmd-detail">Отменяет активный asyncio-таск (ход Клода). Агент отвечает <em>«⏹ Остановлено»</em>. Если активного хода нет — сообщает об этом. С недавних пор работает и для <strong>dispatched turns</strong> (когда задачу принёс другой агент через <code>dispatch_to_agent</code>): они тоже регистрируются в <code>ActiveTasks</code>, а при отмене задача в очереди переходит в <code>cancelled</code>.</div>
+            <div class="cmd-detail">
+              Отменяет активный asyncio-таск (ход Клода). Агент отвечает <em>«⏹ Остановлено»</em>. Если активного хода нет — сообщает об этом. С недавних пор работает и для <strong>dispatched turns</strong> (когда задачу принёс другой агент через <code>dispatch_to_agent</code>): они тоже регистрируются в <code>ActiveTasks</code>, а при отмене задача в очереди переходит в <code>cancelled</code>.
+              <div class="callout info" style="margin-top:10px">
+                <strong>Inline-picker в группе:</strong> если в групповом чате ввести <code>/stop</code> без <code>@bot_username</code>, оркестратор (бот с <code>group_require_mention=false</code>) ответит инлайн-клавиатурой с кнопками <code>● kenny_devops · активен</code> / <code>○ butters_pa · idle</code> / <code>⟳ cartman_cto · отвечает</code> / … / <code>❌ Отмена</code>. Активные агенты — наверху. Тап на кнопку → останавливает таск у выбранного бота и редактирует сообщение в результат. Подробнее в разделе <a href="#picker">Inline picker</a>.
+              </div>
+            </div>
           </div>
         </div>
 
@@ -895,7 +904,12 @@
             <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
           </div>
           <div class="cmd-body">
-            <div class="cmd-detail">Сбрасывает <code>session_id</code> для текущего чата. Следующий ход начнёт чистый контекст Клода. Алиасы: <code>/reset</code>, <code>/новый</code>, <code>/сброс</code> — все идут в один и тот же хендлер.</div>
+            <div class="cmd-detail">
+              Сбрасывает <code>session_id</code> для текущего чата. Следующий ход начнёт чистый контекст Клода. Алиасы: <code>/reset</code>, <code>/новый</code>, <code>/сброс</code> — все идут в один и тот же хендлер.
+              <div class="callout info" style="margin-top:10px">
+                <strong>Inline-picker в группе:</strong> <code>/new</code> без <code>@bot_username</code> → клавиатура с кнопками вида <code>kenny_devops · сессия a1b2c3d4</code> / <code>charlie · —</code>. Агенты с активной сессией — наверху. Тап → у выбранного бота session_id сбрасывается, сообщение редактируется в результат. Подробнее в разделе <a href="#picker">Inline picker</a>.
+              </div>
+            </div>
           </div>
         </div>
 
@@ -987,6 +1001,9 @@
               </div>
               <div class="callout info" style="margin-top:10px">
                 Если Sonnet недоступен — увидишь <code>HOT→WARM: 14 (LLM недоступен, fallback)</code>. Если часть записей не распарсилась — <code>HOT→WARM: 14 (LLM: 11/14, остальные fallback)</code>.
+              </div>
+              <div class="callout info" style="margin-top:10px">
+                <strong>Inline-picker в группе:</strong> <code>/compact</code> без <code>@bot_username</code> → клавиатура с кнопками <code>kenny_devops · HOT 4K · WARM 12K</code> / <code>butters_pa · HOT 0 · WARM 3K</code>. Сортировка — по убыванию размера HOT. Тап → запускает компакт у выбранного бота (Sonnet может работать секунды → сообщение редактируется после завершения). Подробнее в разделе <a href="#picker">Inline picker</a>.
               </div>
             </div>
           </div>
@@ -1084,6 +1101,131 @@
         </div>
 
       </div>
+    </section>
+
+    <!-- PICKER -->
+    <section class="section" id="picker">
+      <h2>Inline picker — выбор агента кнопками</h2>
+      <p class="lead">Когда в групповом чате с несколькими ботами оператор пишет <code>/stop</code>, <code>/new</code> или <code>/compact</code> <strong>без</strong> явного <code>@bot_username</code> — оркестратор (бот с <code>group_require_mention=false</code>) отвечает инлайн-клавиатурой со списком всех зарегистрированных агентов. Тап на кнопку → команда выполняется у выбранного бота, сообщение редактируется в результат.</p>
+
+      <div class="callout info">
+        <strong>Зачем:</strong> в группе несколько наших ботов; команды <code>/stop</code>, <code>/new</code>, <code>/compact</code> — <em>per-agent</em>, они должны попасть в конкретный экземпляр. Раньше требовалось вручную писать <code>/stop@kenny_devops_bot</code> — теперь оператор пишет короткую команду, видит контекст по каждому агенту (кто отвечает, у кого сколько HOT, у кого активная сессия) и выбирает кнопкой.
+      </div>
+
+      <h3 style="font-size:1rem;font-weight:600;margin:24px 0 12px;color:var(--text)">Когда показывается клавиатура</h3>
+      <ul style="margin:0 0 16px 18px;line-height:1.85;font-size:14px;color:var(--text-muted)">
+        <li>Чат — <code>group</code> или <code>supergroup</code> (в личке клавиатура не нужна — там один адресат).</li>
+        <li>В команде <strong>нет</strong> <code>@bot_username</code> (если есть — Telegram сам маршрутизирует, и команда исполняется без выбора).</li>
+        <li>Команда — одна из <code>/stop</code> · <code>/new</code> · <code>/reset</code> · <code>/compact</code> (плюс их русские алиасы: <code>/стоп</code>, <code>/новый</code>, <code>/сброс</code>, <code>/сжать</code>).</li>
+        <li>Хендлер видит сообщение только если бот пропускает безмен­шеновые команды — это конфиг <code>group_require_mention: false</code>. На практике — только оркестратор (<code>cartman_cto</code>).</li>
+      </ul>
+
+      <h3 style="font-size:1rem;font-weight:600;margin:24px 0 12px;color:var(--text)">Что на кнопках</h3>
+      <p>Каждая команда формирует свою клавиатуру с контекстом, по которому понятно, что произойдёт при тапе:</p>
+
+      <div class="cmd-group">
+        <div class="cmd-card">
+          <div class="cmd-header">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-basic">/stop</span>
+              <span class="cmd-code">остановить</span>
+            </div>
+            <div class="cmd-desc">Активные агенты — сверху, идущий ответ помечен ⟳</div>
+          </div>
+          <div class="cmd-body" style="display:block">
+            <div class="cmd-detail">
+              Формат: <code>&lt;icon&gt; &lt;name&gt; · &lt;state&gt;</code>.
+              <ul style="margin:8px 0 0 18px;line-height:1.85;font-size:14px;color:var(--text-muted)">
+                <li><code>⟳ &lt;name&gt; · отвечает</code> — этот бот сейчас формирует ответ на сообщение оператора (responding_agent).</li>
+                <li><code>● &lt;name&gt; · активен</code> — у бота есть in-flight задача в этом чате.</li>
+                <li><code>○ &lt;name&gt; · idle</code> — бот свободен.</li>
+              </ul>
+              Сортировка: активные → idle. Тап → <code>ActiveTasks.cancel(agent, chat_id)</code>. Если активной задачи не было — кнопка вернёт «нет активного хода».
+              <div class="cmd-example">
+                ⟳ cartman_cto · отвечает<br>
+                ● kenny_devops · активен<br>
+                ○ butters_pa · idle<br>
+                ❌ Отмена
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="cmd-header">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-memory">/compact</span>
+              <span class="cmd-code">сжать память</span>
+            </div>
+            <div class="cmd-desc">Сортировка по размеру HOT — самые тяжёлые сверху</div>
+          </div>
+          <div class="cmd-body" style="display:block">
+            <div class="cmd-detail">
+              Формат: <code>&lt;name&gt; · HOT &lt;N&gt;K · WARM &lt;M&gt;K</code>. HOT-байты берутся из <code>HotMemory.stats()</code>. Компакт может работать несколько секунд (Sonnet проходит по записям) — Telegram-кнопка немедленно «отжимается» (<code>cb.answer()</code>), а итог приходит в редактирование того же сообщения. Если редактирование не удалось (старое сообщение, лимит времени) — fallback на <code>reply</code>.
+              <div class="cmd-example">
+                kenny_devops · HOT 12K · WARM 48K<br>
+                butters_pa · HOT 4K · WARM 12K<br>
+                charlie · HOT 0 · WARM 0<br>
+                ❌ Отмена
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="cmd-header">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-memory">/new</span>
+              <span class="cmd-code">новый разговор</span>
+            </div>
+            <div class="cmd-desc">Агенты с активной сессией — сверху</div>
+          </div>
+          <div class="cmd-body" style="display:block">
+            <div class="cmd-detail">
+              Формат: <code>&lt;name&gt; · сессия &lt;sid_short&gt;</code> или <code>&lt;name&gt; · —</code>, если сессии нет. <code>sid_short</code> — первые 8 символов UUID из <code>SessionStore.get(name, chat_id)</code>. Тап → <code>SessionStore.clear(name, chat_id)</code>; следующий ход в этом чате стартует с чистой контекстной кешей.
+              <div class="cmd-example">
+                kenny_devops · сессия a1b2c3d4<br>
+                butters_pa · сессия fedcba98<br>
+                charlie · —<br>
+                ❌ Отмена
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3 style="font-size:1rem;font-weight:600;margin:24px 0 12px;color:var(--text)">callback_data — формат и лимит</h3>
+      <p>Каждая кнопка несёт компактный payload вида <code>ag:&lt;command&gt;:&lt;agent_name&gt;</code> (cancel-кнопка — просто <code>ag:cancel</code>). Префикс <code>ag:</code> используется фильтром <code>F.data.startswith("ag:")</code>, чтобы один <code>callback_query</code>-хендлер ловил все три команды.</p>
+      <pre><code>ag:stop:kenny_devops
+ag:compact:butters_pa
+ag:new:randy_smm
+ag:cancel</code></pre>
+      <div class="callout warn">
+        <strong>Лимит Telegram:</strong> <code>callback_data</code> ≤ 64 байт UTF-8. Тесты <code>test_agent_picker.py</code> проверяют это для каждой собранной кнопки — длинное имя агента (&gt; 60 символов) сломает клавиатуру, но в реальных конфигах такого не бывает.
+      </div>
+
+      <h3 style="font-size:1rem;font-weight:600;margin:24px 0 12px;color:var(--text)">Allowlist и безопасность</h3>
+      <p>Клавиатуру видят все участники группы — это собственность Telegram. Без защиты любой посторонний мог бы нажать <code>ag:stop:&lt;любой_бот&gt;</code> и отменить чужой ход. Поэтому <code>AllowlistMiddleware</code> применён <strong>и к <code>dp.message</code>, и к <code>dp.callback_query</code></strong>:</p>
+      <pre><code>allowlist = AllowlistMiddleware(...)
+dp.message.middleware(allowlist)
+dp.callback_query.middleware(allowlist)</code></pre>
+      <p>Метод <code>_check_callback</code> зеркалит правило «private → user ∈ users; group → chat ∈ groups, и (если не open_group) user ∈ users». Не прошёл — middleware возвращает <code>None</code>, хендлер не вызывается, тап просто гасится.</p>
+
+      <h3 style="font-size:1rem;font-weight:600;margin:24px 0 12px;color:var(--text)">Cancel</h3>
+      <p>Кнопка <code>❌ Отмена</code> с <code>callback_data = "ag:cancel"</code> просто удаляет сообщение с клавиатурой через <code>cb.message.delete()</code>. Если удалить нельзя (старое сообщение, чужой бот) — редактирует в «<em>отмена</em>».</p>
+
+      <h3 style="font-size:1rem;font-weight:600;margin:24px 0 12px;color:var(--text)">Пустой реестр</h3>
+      <p>Если в <code>AgentRegistry</code> нет ни одного агента — обычное текстовое сообщение «<em>Нет зарегистрированных агентов.</em>» без клавиатуры (иначе пользователь увидел бы только одну кнопку «Отмена» без смысла).</p>
+
+      <h3 style="font-size:1rem;font-weight:600;margin:24px 0 12px;color:var(--text)">Файлы реализации</h3>
+      <ul style="margin:0 0 0 18px;line-height:1.85;font-size:14px;color:var(--text-muted)">
+        <li><code>src/claude_agent/bot/handlers/agent_picker.py</code> — keyboard builders, callback parser, action dispatch (<code>_do_stop</code>, <code>_do_new</code>, <code>_do_compact</code>), <code>send_agent_picker</code>.</li>
+        <li><code>src/claude_agent/bot/handlers/commands.py</code> — <code>_should_show_picker(message, command)</code> + ветка в <code>handle_stop</code>, <code>handle_reset</code>, <code>handle_compact</code>.</li>
+        <li><code>src/claude_agent/bot/middlewares.py</code> — <code>_check_callback</code> в <code>AllowlistMiddleware</code>.</li>
+        <li><code>src/claude_agent/bot/app.py</code> — единый instance middleware на обоих пайплайнах, регистрация <code>agent_picker.build_router()</code>.</li>
+        <li><code>tests/test_agent_picker.py</code> — keyboards, parser, dispatch (16 тестов).</li>
+        <li><code>tests/test_allowlist_callback.py</code> — middleware на CallbackQuery (6 тестов).</li>
+      </ul>
     </section>
 
     <!-- MCP -->

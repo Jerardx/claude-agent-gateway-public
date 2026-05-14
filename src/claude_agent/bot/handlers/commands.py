@@ -5,6 +5,7 @@ import html as _html
 
 from aiogram import Router
 from aiogram.filters import Command, CommandStart
+from aiogram.filters.command import CommandObject
 from aiogram.types import Message
 
 from claude_agent.memory.cold import ColdMemory
@@ -49,9 +50,33 @@ async def handle_stop(
     message: Message,
     agent_name: str,
     active_tasks: ActiveTasks,
+    command: CommandObject | None = None,
 ) -> None:
+    """Stop the active turn on an agent.
+
+    In a private chat (or when the user explicitly @-mentioned a bot in
+    a group) we execute directly against the responding agent — the user
+    is already in the right context. In a group with no @-mention only
+    the orchestrator with ``group_require_mention=False`` reaches this
+    handler; we show an inline picker so the operator can choose WHICH
+    agent's task to stop without retyping the command with a mention.
+    """
+    if _should_show_picker(message, command):
+        from claude_agent.bot.handlers.agent_picker import send_agent_picker
+        await send_agent_picker(message, "stop", responding_agent=agent_name)
+        return
     cancelled = await active_tasks.cancel(agent_name, message.chat.id)
     await message.reply("⏹ Останавливаю…" if cancelled else "Нет активного хода.")
+
+
+def _should_show_picker(
+    message: Message, command: CommandObject | None
+) -> bool:
+    """True if the command came in "bare" (no @bot mention) inside a
+    group — that's the case where the agent target is ambiguous."""
+    if command is not None and command.mention:
+        return False
+    return message.chat.type in ("group", "supergroup")
 
 
 async def handle_status(
@@ -160,7 +185,12 @@ async def handle_reset(
     message: Message,
     agent_name: str,
     session_store: SessionStore,
+    command: CommandObject | None = None,
 ) -> None:
+    if _should_show_picker(message, command):
+        from claude_agent.bot.handlers.agent_picker import send_agent_picker
+        await send_agent_picker(message, "new", responding_agent=agent_name)
+        return
     await session_store.clear(agent_name, message.chat.id)
     await message.reply("🔄 Сессия очищена. Следующий ход начнёт новый разговор.")
 
@@ -169,6 +199,7 @@ async def handle_compact(
     message: Message,
     agent_name: str,
     hot: HotMemory,
+    command: CommandObject | None = None,
 ) -> None:
     """Manual greedy compaction.
 
@@ -179,7 +210,16 @@ async def handle_compact(
 
     The rotation chain stays the same after: WARM >14d → COLD, COLD >5KB →
     archive. Those don't use LLM and only fire if something actually qualifies.
+
+    In groups without an explicit @-mention we show the agent picker —
+    compaction is per-agent and the responder isn't necessarily the
+    target. The picker's callback re-runs this same pipeline against
+    the chosen agent's ``hot`` handle.
     """
+    if _should_show_picker(message, command):
+        from claude_agent.bot.handlers.agent_picker import send_agent_picker
+        await send_agent_picker(message, "compact", responding_agent=agent_name)
+        return
     workspace = hot.workspace
     warm = WarmMemory(workspace)
     cold = ColdMemory(workspace)

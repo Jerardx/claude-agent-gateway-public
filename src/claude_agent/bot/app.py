@@ -7,6 +7,7 @@ from pathlib import Path
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 
+from claude_agent.bot.handlers import agent_picker as agent_picker_handlers
 from claude_agent.bot.handlers import bot_management as bot_management_handlers
 from claude_agent.bot.handlers import commands as cmd_handlers
 from claude_agent.bot.handlers import document as document_handlers
@@ -37,17 +38,29 @@ def _build_dispatcher(
     open_group_ids: list[int] | None = None,
 ) -> Dispatcher:
     dp = Dispatcher()
-    dp.message.middleware(
-        AllowlistMiddleware(
-            allowed_user_ids=allowlist_user_ids,
-            allowed_group_ids=allowlist_group_ids,
-            bot_username=bot_username,
-            bot_id=bot_id,
-            group_require_mention=group_require_mention,
-            open_group_ids=open_group_ids,
-        )
+    # Build one middleware instance and apply it to both Message and
+    # CallbackQuery pipelines so inline-keyboard presses go through the
+    # same allowlist as text messages. Otherwise a non-allowlisted
+    # group member who can SEE the picker buttons would be free to
+    # press them and trigger /stop / /compact / /new on any agent.
+    allowlist = AllowlistMiddleware(
+        allowed_user_ids=allowlist_user_ids,
+        allowed_group_ids=allowlist_group_ids,
+        bot_username=bot_username,
+        bot_id=bot_id,
+        group_require_mention=group_require_mention,
+        open_group_ids=open_group_ids,
     )
+    dp.message.middleware(allowlist)
+    dp.callback_query.middleware(allowlist)
+
     dp.include_router(cmd_handlers.build_router())
+    # The agent picker exposes a callback_query handler — it MUST be
+    # registered, but only on bots that can plausibly receive bare
+    # commands in groups (group_require_mention=False). Registering on
+    # all bots is harmless though — only the orchestrator's keyboard
+    # actually gets buttons pressed.
+    dp.include_router(agent_picker_handlers.build_router())
     dp.include_router(bot_management_handlers.build_router())
     dp.include_router(voice_handlers.build_router())
     dp.include_router(document_handlers.build_router())

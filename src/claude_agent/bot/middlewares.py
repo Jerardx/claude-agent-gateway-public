@@ -4,7 +4,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from aiogram import BaseMiddleware
-from aiogram.types import Message, TelegramObject
+from aiogram.types import CallbackQuery, Message, TelegramObject
 
 from claude_agent.bot import bot_registry
 from claude_agent.logging_setup import get_logger
@@ -133,6 +133,11 @@ class AllowlistMiddleware(BaseMiddleware):
         event: TelegramObject,
         data: dict[str, Any],
     ) -> Any:
+        # Inline-keyboard picks come in as CallbackQuery, not Message. A
+        # non-allowlisted group member who can SEE the agent-picker buttons
+        # would otherwise be free to /stop everyone's tasks — block here.
+        if isinstance(event, CallbackQuery):
+            return await self._check_callback(handler, event, data)
         if not isinstance(event, Message):
             return await handler(event, data)
 
@@ -212,4 +217,55 @@ class AllowlistMiddleware(BaseMiddleware):
 
         # channel posts and unknown chat types
         log.info("dropped_unsupported_chat_type", chat_type=chat_type)
+        return None
+
+    async def _check_callback(
+        self,
+        handler: Callable[[TelegramObject, dict[str, Any]], Awaitable[Any]],
+        event: CallbackQuery,
+        data: dict[str, Any],
+    ) -> Any:
+        """Apply the same chat/user allowlist to inline-button presses.
+
+        Mirrors the Message branch's rules but uses ``event.message.chat``
+        (the message that carries the buttons) and ``event.from_user``
+        (whoever pressed the button). Open-group rules don't apply —
+        callbacks are inherently a follow-up to a message we already sent,
+        so the public-spam concern doesn't exist here.
+        """
+        msg = event.message
+        user = event.from_user
+        if msg is None or user is None:
+            log.info("dropped_callback_missing_chat_or_user")
+            return None
+
+        chat_type = msg.chat.type
+        if chat_type in ("group", "supergroup"):
+            if msg.chat.id not in self.allowed_groups:
+                log.info(
+                    "dropped_callback_group_not_allowed",
+                    chat_id=msg.chat.id,
+                )
+                return None
+            # Open groups: skip per-user allowlist (matches Message-side
+            # behaviour where the public-chat is effectively a single
+            # trust zone).
+            if msg.chat.id in self.open_groups:
+                return await handler(event, data)
+            if user.id not in self.allowed_users:
+                log.info(
+                    "dropped_callback_user_not_allowed",
+                    chat_id=msg.chat.id,
+                    user_id=user.id,
+                )
+                return None
+            return await handler(event, data)
+
+        if chat_type == "private":
+            if user.id not in self.allowed_users:
+                log.info("dropped_callback_dm_user_not_allowed", user_id=user.id)
+                return None
+            return await handler(event, data)
+
+        log.info("dropped_callback_unsupported_chat_type", chat_type=chat_type)
         return None
