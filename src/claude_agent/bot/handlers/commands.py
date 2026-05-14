@@ -98,9 +98,17 @@ async def handle_status(
 
     where ``icon`` and ``state`` agree:
 
-        ⟳  отвечает  — this bot just replied to /status
         ●  активен   — has an in-flight turn (regular OR dispatched)
         ○  idle      — no active work
+
+    ``agent_name`` is the bot that received this very ``/status``; it's
+    kept in the signature for callsite uniformity but is intentionally
+    NOT used to flag the row specially. Earlier revisions printed
+    "⟳ отвечает" next to it, but ``/status`` itself doesn't register in
+    ``ActiveTasks`` — and in a group with ``group_require_mention=false``
+    only the orchestrator ever sees a bare ``/status``, which meant the
+    orchestrator was permanently mislabelled as responding even when
+    completely idle. Activity now reflects real in-flight work.
 
     Memory/session inspection moved out of the operator-facing surface;
     those still live on the handles for ``/compact`` and Mini App if anyone
@@ -158,17 +166,19 @@ async def handle_status(
             return f"{family} {'.'.join(digits)}" if digits else family
         return raw if len(raw) <= 22 else raw[:21] + "…"
 
-    # Per-row classification: the agent that received the /status command
-    # outranks "active" — they're necessarily active (it's running THIS
-    # turn) but "отвечает" is the more useful label for the operator.
+    # Per-row classification reflects real in-flight work only. The bot
+    # that handled this very `/status` is NOT marked specially — the
+    # operator can see whose reply they're reading directly in chat, and
+    # conflating "received /status" with "currently working" produced a
+    # permanent false-positive on the orchestrator in groups (only it
+    # sees bare `/status` because of group_require_mention=False).
+    _ = agent_name  # kept for callsite signature compatibility
     lines: list[str] = [
         f"🤖 Агенты · <b>{len(rows)}</b> · чат <code>{_html.escape(str(chat_id))}</code>",
         "",
     ]
     for r in rows:
-        if r["name"] == agent_name:
-            icon, state = "⟳", "отвечает"
-        elif r["active"]:
+        if r["active"]:
             icon, state = "●", "активен"
         else:
             icon, state = "○", "idle"
@@ -176,7 +186,7 @@ async def handle_status(
         model_safe = _html.escape(_short_model(r["model"]))
         lines.append(f"{icon} <b>{name_safe}</b> — {model_safe} — {state}")
     lines.append("")
-    lines.append("<i>⟳ отвечает · ● активен · ○ idle</i>")
+    lines.append("<i>● активен · ○ idle</i>")
 
     await message.answer("\n".join(lines), parse_mode="HTML")
 

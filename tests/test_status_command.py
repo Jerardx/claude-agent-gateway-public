@@ -171,32 +171,73 @@ async def test_status_renders_one_line_per_agent(six_agents):
             f"row {i} should contain {name}: {body[i]!r}"
         )
 
-    # The responding agent is the only one with the ⟳ "отвечает" marker.
-    responding = [r for r in body if "отвечает" in r]
-    assert len(responding) == 1
-    assert "cartman_cto" in responding[0]
-    assert responding[0].startswith("⟳ ")
+    # No agent should be flagged "отвечает" any more — that pseudo-state
+    # was indistinguishable from "received the /status command" and so
+    # mislabelled the orchestrator (cartman_cto) as permanently busy in
+    # groups with group_require_mention=False. State is now derived from
+    # real in-flight work in ActiveTasks only.
+    assert "отвечает" not in text
+    assert "⟳" not in text
 
-    # Idle agents must not be flagged as "активен" — that pair is reserved
-    # for genuinely in-flight work registered in ActiveTasks. Idle wins by
-    # default in the six_agents fixture (no tasks registered).
+    # No tasks registered in the fixture → everyone is idle.
     idle_rows = [r for r in body if r.startswith("○ ")]
-    assert len(idle_rows) == 5  # everyone except cartman_cto
+    assert len(idle_rows) == 6
 
     # Model labels: cartman_cto runs opus 4.5; randy is haiku 4.5; rest sonnet 4.6.
-    assert "opus 4.5" in responding[0]
+    cartman_row = next(r for r in body if "cartman_cto" in r)
+    assert "opus 4.5" in cartman_row
     butters_row = next(r for r in body if "butters_pa" in r)
     assert "sonnet 4.6" in butters_row
     randy_row = next(r for r in body if "randy_smm" in r)
     assert "haiku 4.5" in randy_row
 
-    # Legend on its own line at the bottom, italics, all three glyphs spelled out.
-    assert lines[-1] == "<i>⟳ отвечает · ● активен · ○ idle</i>"
+    # Legend on its own line at the bottom — two glyphs only.
+    assert lines[-1] == "<i>● активен · ○ idle</i>"
+
+
+async def test_status_does_not_mark_receiver_as_responding(tmp_path):
+    """Regression: even when the receiving bot (``agent_name``) has NO
+    live task, it must render as ``○ idle`` — not ``⟳ отвечает``.
+
+    This was the bug: in a group with multiple of our bots the
+    orchestrator (``group_require_mention=False``) is the only one that
+    sees a bare ``/status``, and the previous logic outranked its
+    ActiveTasks state with the static "отвечает" label. Result: cartman
+    looked permanently busy in the listing.
+    """
+    snap = dict(AgentRegistry._agents)
+    AgentRegistry._agents.clear()
+    try:
+        active = ActiveTasks()
+        h = _make_handle("cartman_cto", tmp_path=tmp_path, active_tasks=active)
+        await AgentRegistry.register(h)
+        try:
+            msg = _StubMessage(chat_id=-1003716085765)
+            await handle_status(
+                message=msg,  # type: ignore[arg-type]
+                agent_name="cartman_cto",  # cartman receives the /status
+                session_store=None,
+                hot=None,
+                active_tasks=None,
+            )
+        finally:
+            await AgentRegistry.unregister("cartman_cto")
+    finally:
+        AgentRegistry._agents.update(snap)
+
+    text = msg.sent[0][0]
+    cartman_line = next(line for line in text.split("\n") if "cartman_cto" in line)
+    assert cartman_line.startswith("○ "), cartman_line
+    assert "idle" in cartman_line
+    assert "отвечает" not in cartman_line
+    assert "⟳" not in cartman_line
 
 
 async def test_status_marks_active_agent_separately(tmp_path):
-    """An agent with a live task in ActiveTasks renders as ●/активен,
-    distinct from both the responding agent (⟳) and idle ones (○)."""
+    """An agent with a live task in ActiveTasks renders as ●/активен.
+    The bot that received /status (``alpha`` here) has no real in-flight
+    work so it must render as ○/idle — receiving the command does NOT
+    promote a row to active any more."""
     snap = dict(AgentRegistry._agents)
     AgentRegistry._agents.clear()
     try:
@@ -216,7 +257,7 @@ async def test_status_marks_active_agent_separately(tmp_path):
             msg = _StubMessage(chat_id=chat_id)
             await handle_status(
                 message=msg,  # type: ignore[arg-type]
-                agent_name="alpha",  # alpha is the responder
+                agent_name="alpha",  # alpha receives the command; no real task
                 session_store=None,
                 hot=None,
                 active_tasks=None,
@@ -236,7 +277,8 @@ async def test_status_marks_active_agent_separately(tmp_path):
     lines = text.split("\n")
     alpha_line = next(line for line in lines if "alpha" in line)
     bravo_line = next(line for line in lines if "bravo" in line)
-    assert alpha_line.startswith("⟳ ") and "отвечает" in alpha_line
+    assert alpha_line.startswith("○ ") and "idle" in alpha_line
+    assert "отвечает" not in alpha_line
     assert bravo_line.startswith("● ") and "активен" in bravo_line
 
 
