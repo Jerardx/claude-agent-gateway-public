@@ -289,6 +289,22 @@
       font-weight: 600;
     }
 
+    /* Russian alias displayed inline next to the canonical English form.
+       Muted on purpose — the English name is the primary identifier in code,
+       the alias is just a hint that "/стоп" also works. */
+    .cmd-alias {
+      font-family: "SF Mono", "Fira Code", "Cascadia Code", Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-weight: 500;
+      padding: 1px 6px;
+      margin-left: 6px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
     .cmd-desc {
       font-size: 13.5px;
       color: var(--text-muted);
@@ -757,6 +773,10 @@
     <section class="section" id="cmd-basic">
       <h2>Основные команды</h2>
 
+      <div class="callout info" style="margin-bottom:16px">
+        Каждая команда работает <strong>и на английском, и на русском</strong> — варианты равнозначны. Регистр не важен (<code>/Стоп</code>, <code>/СТАТУС</code>, <code>/Сжать</code> — всё дойдёт до того же хендлера). Английская форма — каноническая (через неё командой запускается аутокомплит BotFather, который принимает только ASCII), русская работает при ручном вводе.
+      </div>
+
       <div class="cmd-group">
 
         <div class="cmd-card" data-cmd="/start">
@@ -782,6 +802,7 @@
             <div class="cmd-left">
               <span class="cmd-tag tag-basic">Базовая</span>
               <span class="cmd-code">/help</span>
+              <span class="cmd-alias">/помощь</span>
             </div>
             <div class="cmd-desc">Список всех команд</div>
             <button class="copy-btn" onclick="copyCmd(event,'/help')">
@@ -800,6 +821,7 @@
             <div class="cmd-left">
               <span class="cmd-tag tag-basic">Базовая</span>
               <span class="cmd-code">/status</span>
+              <span class="cmd-alias">/статус</span>
             </div>
             <div class="cmd-desc">Сессия, память, активный ход — по ВСЕМ агентам</div>
             <button class="copy-btn" onclick="copyCmd(event,'/status')">
@@ -810,23 +832,20 @@
           </div>
           <div class="cmd-body">
             <div class="cmd-detail">
-              Сводный снимок по всем агентам, зарегистрированным в <code>AgentRegistry</code> — независимо от того, какой бот получил команду. Рядом с тем, кто реально ответил, стоит пометка <code>← you</code>.
+              Сводный снимок по всем агентам, зарегистрированным в <code>AgentRegistry</code> — независимо от того, какой бот получил команду. Одна моноширинная таблица: имя · состояние (<code>●</code> активен / <code>○</code> idle) · сессия · HOT (<code>count·KB</code>) · WARM (KB) · COLD (KB). Нулевые значения отображаются как «—» чтобы заполненные поля бросались в глаза. Тот агент, кто фактически ответил, помечен стрелкой <code>→</code>. Все per-agent чтения идут через <code>asyncio.gather</code>, так что добавление новых ботов не растягивает команду линейно.
               <div class="cmd-example">
-                chat: <code>-1003716085765</code><br>
+                💬 чат <code>-1003716085765</code> · агентов: <strong>6</strong><br>
                 <br>
-                <strong>amazon</strong> (@amazon_bot) <em>← you</em><br>
-                session: <code>a1b2c3d4…</code><br>
-                active: no<br>
-                HOT: 12 entries / 6 KB<br>
-                WARM: 48 KB<br>
-                COLD: 120 KB<br>
+                <pre style="margin:0;padding:0;background:transparent;color:inherit;font-family:inherit;font-size:13px;line-height:1.5">Агент            Сост  Сессия     HOT        WARM   COLD
+─────────────────────────────────────────────────────────
+  butters_pa     ●     a1b2c3d4…  —          —      —
+→ cartman_cto    ●     11223344…  15·8K      —      —
+  kenny_devops   ○     fedcba98…  3·2K       —      —
+  kyle_research  ○     —          —          —      —
+  randy_smm      ○     deadbeef…  7·4K       —      —
+  stan_copy      ○     —          1·0K       —      —</pre>
                 <br>
-                <strong>jer_mini_app</strong> (@jer_mini_app_bot)<br>
-                session: <code>x9y8z7w6…</code><br>
-                active: ⏳ yes<br>
-                HOT: 0 entries / 0 KB<br>
-                WARM: 3 KB<br>
-                COLD: 0 KB
+                <em>→ отвечает · ● активен · ○ idle</em>
               </div>
             </div>
           </div>
@@ -837,6 +856,7 @@
             <div class="cmd-left">
               <span class="cmd-tag tag-basic">Базовая</span>
               <span class="cmd-code">/stop</span>
+              <span class="cmd-alias">/стоп</span>
             </div>
             <div class="cmd-desc">Прервать текущий ход агента</div>
             <button class="copy-btn" onclick="copyCmd(event,'/stop')">
@@ -846,7 +866,7 @@
             <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
           </div>
           <div class="cmd-body">
-            <div class="cmd-detail">Отменяет активный asyncio-таск (ход Клода). Агент отвечает <em>«⏹ Остановлено»</em>. Если активного хода нет — сообщает об этом.</div>
+            <div class="cmd-detail">Отменяет активный asyncio-таск (ход Клода). Агент отвечает <em>«⏹ Остановлено»</em>. Если активного хода нет — сообщает об этом. С недавних пор работает и для <strong>dispatched turns</strong> (когда задачу принёс другой агент через <code>dispatch_to_agent</code>): они тоже регистрируются в <code>ActiveTasks</code>, а при отмене задача в очереди переходит в <code>cancelled</code>.</div>
           </div>
         </div>
 
@@ -864,6 +884,7 @@
             <div class="cmd-left">
               <span class="cmd-tag tag-memory">Память</span>
               <span class="cmd-code">/new</span>
+              <span class="cmd-alias">/новый</span>
             </div>
             <div class="cmd-desc">Новый разговор (очистить сессию)</div>
             <button class="copy-btn" onclick="copyCmd(event,'/new')">
@@ -873,7 +894,7 @@
             <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
           </div>
           <div class="cmd-body">
-            <div class="cmd-detail">Сбрасывает <code>session_id</code> для текущего чата. Следующий ход начнёт чистый контекст Клода. Alias: <code>/reset</code></div>
+            <div class="cmd-detail">Сбрасывает <code>session_id</code> для текущего чата. Следующий ход начнёт чистый контекст Клода. Алиасы: <code>/reset</code>, <code>/новый</code>, <code>/сброс</code> — все идут в один и тот же хендлер.</div>
           </div>
         </div>
 
@@ -882,6 +903,7 @@
             <div class="cmd-left">
               <span class="cmd-tag tag-memory">Память</span>
               <span class="cmd-code">/reset</span>
+              <span class="cmd-alias">/сброс</span>
             </div>
             <div class="cmd-desc">То же что /new</div>
             <button class="copy-btn" onclick="copyCmd(event,'/reset')">
@@ -891,7 +913,7 @@
             <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
           </div>
           <div class="cmd-body">
-            <div class="cmd-detail">Полный алиас команды <code>/new</code> — делает то же самое.</div>
+            <div class="cmd-detail">Полный алиас команды <code>/new</code> — делает то же самое. Русские аналоги: <code>/новый</code>, <code>/сброс</code>.</div>
           </div>
         </div>
 
@@ -900,6 +922,7 @@
             <div class="cmd-left">
               <span class="cmd-tag tag-basic">Bot Management</span>
               <span class="cmd-code">/createbot &lt;name&gt;</span>
+              <span class="cmd-alias">/создатьбота</span>
             </div>
             <div class="cmd-desc">Создать нового Telegram-бота и добавить его как агента в конфиг</div>
             <button class="copy-btn" onclick="copyCmd(event,'/createbot ')">
@@ -943,6 +966,7 @@
             <div class="cmd-left">
               <span class="cmd-tag tag-memory">Память</span>
               <span class="cmd-code">/compact</span>
+              <span class="cmd-alias">/сжать</span>
             </div>
             <div class="cmd-desc">Сжать память HOT → WARM → COLD вручную</div>
             <button class="copy-btn" onclick="copyCmd(event,'/compact')">
@@ -972,6 +996,7 @@
             <div class="cmd-left">
               <span class="cmd-tag tag-info">Очередь</span>
               <span class="cmd-code">/tasks</span>
+              <span class="cmd-alias">/задачи</span>
             </div>
             <div class="cmd-desc">Последние 15 задач со всех агентов + сводка нагрузки</div>
             <button class="copy-btn" onclick="copyCmd(event,'/tasks')">
@@ -984,12 +1009,12 @@
             <div class="cmd-detail">
               Текстовая альтернатива Mini App-дашборду. Сверху — компактная сводка активной нагрузки: для каждого агента с активными задачами выводится количество <code>⟳</code> in_progress и <code>○</code> pending. Ниже — глобальный список последних 15 задач со всех агентов, сортировка по дате создания (новые сверху). В каждой строке: ID задачи, glyph статуса, дата/время, имя агента, заголовок.
               <div class="cmd-example">
-                <strong>amazon</strong>: 1⟳ 0○ · <strong>jer_mini_app</strong>: 0⟳ 1○<br>
+                <strong>kyle_research</strong>: 1⟳ 0○ · <strong>stan_copy</strong>: 0⟳ 1○<br>
                 <br>
                 <strong>Последние 3 задач:</strong><br>
-                <code>#  3</code> ✓ 05-13 14:06 <em>amazon</em>&nbsp;&nbsp;Old finished<br>
-                <code>#  2</code> ⟳ 05-13 14:06 <em>amazon</em>&nbsp;&nbsp;Test ping<br>
-                <code>#  1</code> ○ 05-13 14:06 <em>jer_mini_app</em>&nbsp;&nbsp;Сделай endpoint /api/notes
+                <code>#  3</code> ✓ 05-14 02:48 <em>kyle_research</em>&nbsp;&nbsp;Сравни 3 видеогенератора<br>
+                <code>#  2</code> ⟳ 05-14 02:51 <em>kyle_research</em>&nbsp;&nbsp;Свежий обзор по теме X<br>
+                <code>#  1</code> ○ 05-14 02:52 <em>stan_copy</em>&nbsp;&nbsp;Caption для Reels про релиз
               </div>
               <strong>Glyph'ы:</strong>
               <ul style="margin:4px 0 0 18px;font-size:13px;color:var(--text-muted);line-height:1.8">
