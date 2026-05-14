@@ -107,10 +107,15 @@ async def handle_status(
             active = await handle.active_tasks.is_active(name, chat_id)
         except Exception:  # noqa: BLE001
             active = False
+        # Read model straight from AgentConfig — that's the value actually
+        # passed into run_turn(model=...), so a /status reading mirrors
+        # exactly what the agent's next turn will use.
+        model = getattr(handle.cfg, "model", "") or ""
         return {
             "name": name,
             "active": active,
             "sid": sid,
+            "model": model,
             "hot_count": int(stats.get("count", 0) or 0),
             "hot_kb": int((stats.get("size_bytes", 0) or 0)) // 1024,
             "warm_kb": warm_kb,
@@ -132,13 +137,44 @@ async def handle_status(
             return "—"
         return f"{count}·{kb}K"
 
+    def _short_model(raw: str) -> str:
+        """Compact a full Anthropic model id for the table cell.
+
+        ``claude-sonnet-4-6`` → ``sonnet 4.6``,
+        ``claude-opus-4-5``   → ``opus 4.5``,
+        ``claude-haiku-4-5``  → ``haiku 4.5``.
+
+        For unknown/unusual model strings (older snapshot-style names,
+        custom deployments) fall back to the raw value truncated to a
+        reasonable cell width so the table doesn't blow up.
+        """
+        if not raw:
+            return "—"
+        toks = raw.lower().split("-")
+        family = next(
+            (t for t in toks if t in {"opus", "sonnet", "haiku"}), None
+        )
+        if family is not None:
+            i = toks.index(family)
+            digits = []
+            for tok in toks[i + 1 : i + 4]:
+                if tok.isdigit():
+                    digits.append(tok)
+                else:
+                    break
+            return f"{family} {'.'.join(digits)}" if digits else family
+        return raw if len(raw) <= 14 else raw[:13] + "…"
+
     # Marker is two visible columns wide. "→ " for the responding agent,
     # plain "  " otherwise. Keeps every name left-aligned regardless of who
     # replied, which matters in monospace tables.
     marked_names = [
         ("→ " if r["name"] == agent_name else "  ") + r["name"] for r in rows
     ]
+    model_cells = [_short_model(r["model"]) for r in rows]
+
     NAME_W = max(len("Агент") + 2, max(len(s) for s in marked_names))
+    MODEL_W = max(len("Модель"), max(len(s) for s in model_cells))
     STAT_W = 4
     SESS_W = 9
     HOT_W = 9
@@ -146,6 +182,7 @@ async def handle_status(
 
     header = (
         f"{'Агент':<{NAME_W}}  "
+        f"{'Модель':<{MODEL_W}}  "
         f"{'Сост':<{STAT_W}}  "
         f"{'Сессия':<{SESS_W}}  "
         f"{'HOT':<{HOT_W}}  "
@@ -155,11 +192,14 @@ async def handle_status(
     sep = "─" * len(header)
 
     body: list[str] = [header, sep]
-    for r, name_cell in zip(rows, marked_names, strict=True):
+    for r, name_cell, model_cell in zip(
+        rows, marked_names, model_cells, strict=True
+    ):
         status = "●" if r["active"] else "○"
         sid_cell = (r["sid"][:8] + "…") if r["sid"] else "—"
         body.append(
             f"{name_cell:<{NAME_W}}  "
+            f"{model_cell:<{MODEL_W}}  "
             f"{status:<{STAT_W}}  "
             f"{sid_cell:<{SESS_W}}  "
             f"{_fmt_hot(r['hot_count'], r['hot_kb']):<{HOT_W}}  "

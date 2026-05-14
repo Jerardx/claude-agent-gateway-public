@@ -832,20 +832,23 @@
           </div>
           <div class="cmd-body">
             <div class="cmd-detail">
-              Сводный снимок по всем агентам, зарегистрированным в <code>AgentRegistry</code> — независимо от того, какой бот получил команду. Одна моноширинная таблица: имя · состояние (<code>●</code> активен / <code>○</code> idle) · сессия · HOT (<code>count·KB</code>) · WARM (KB) · COLD (KB). Нулевые значения отображаются как «—» чтобы заполненные поля бросались в глаза. Тот агент, кто фактически ответил, помечен стрелкой <code>→</code>. Все per-agent чтения идут через <code>asyncio.gather</code>, так что добавление новых ботов не растягивает команду линейно.
+              Сводный снимок по всем агентам, зарегистрированным в <code>AgentRegistry</code> — независимо от того, какой бот получил команду. Одна моноширинная таблица: имя · модель (<code>opus/sonnet/haiku</code> из <code>agents.json</code>) · состояние (<code>●</code> активен / <code>○</code> idle) · сессия · HOT (<code>count·KB</code>) · WARM (KB) · COLD (KB). Нулевые значения отображаются как «—» чтобы заполненные поля бросались в глаза. Тот агент, кто фактически ответил, помечен стрелкой <code>→</code>. Все per-agent чтения идут через <code>asyncio.gather</code>, так что добавление новых ботов не растягивает команду линейно.
               <div class="cmd-example">
                 💬 чат <code>-1003716085765</code> · агентов: <strong>6</strong><br>
                 <br>
-                <pre style="margin:0;padding:0;background:transparent;color:inherit;font-family:inherit;font-size:13px;line-height:1.5">Агент            Сост  Сессия     HOT        WARM   COLD
-─────────────────────────────────────────────────────────
-  butters_pa     ●     a1b2c3d4…  —          —      —
-→ cartman_cto    ●     11223344…  15·8K      —      —
-  kenny_devops   ○     fedcba98…  3·2K       —      —
-  kyle_research  ○     —          —          —      —
-  randy_smm      ○     deadbeef…  7·4K       —      —
-  stan_copy      ○     —          1·0K       —      —</pre>
+                <pre style="margin:0;padding:0;background:transparent;color:inherit;font-family:inherit;font-size:13px;line-height:1.5">Агент            Модель      Сост  Сессия     HOT        WARM   COLD
+─────────────────────────────────────────────────────────────────────
+  butters_pa     sonnet 4.6  ●     a1b2c3d4…  —          —      —
+→ cartman_cto    opus 4.5    ●     11223344…  15·8K      —      —
+  kenny_devops   sonnet 4.6  ○     fedcba98…  3·2K       —      —
+  kyle_research  sonnet 4.6  ○     —          —          —      —
+  randy_smm      haiku 4.5   ○     deadbeef…  7·4K       —      —
+  stan_copy      sonnet 4.6  ○     —          1·0K       —      —</pre>
                 <br>
                 <em>→ отвечает · ● активен · ○ idle</em>
+              </div>
+              <div class="callout info" style="margin-top:10px">
+                Колонка <strong>Модель</strong> читается напрямую из <code>handle.cfg.model</code> — это та самая строка, которая летит в <code>run_turn(model=…)</code>. Если хочешь увидеть смену модели после правки <code>config/agents.json</code> — нужен рестарт gateway. Сокращения собираются по шаблону <code>claude-{family}-{maj}-{min}</code> → <code>family maj.min</code>; для нераспознанных имён колонка показывает усечённый raw-id.
               </div>
             </div>
           </div>

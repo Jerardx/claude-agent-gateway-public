@@ -66,13 +66,15 @@ def _make_handle(
     sid: str | None = None,
     hot_count: int = 0,
     hot_bytes: int = 0,
+    model: str = "claude-sonnet-4-6",
 ) -> AgentHandle:
     ws = tmp_path / name
     ws.mkdir(parents=True, exist_ok=True)
+    # cfg must expose .model — handler reads handle.cfg.model directly.
     return AgentHandle(
         name=name,
         bot=SimpleNamespace(),  # type: ignore[arg-type]
-        cfg=SimpleNamespace(),  # type: ignore[arg-type]
+        cfg=SimpleNamespace(model=model),  # type: ignore[arg-type]
         settings=SimpleNamespace(),  # type: ignore[arg-type]
         chat_queue=SimpleNamespace(),  # type: ignore[arg-type]
         hot=_StubHot(ws, hot_count, hot_bytes),  # type: ignore[arg-type]
@@ -83,18 +85,24 @@ def _make_handle(
     )
 
 
+# Mix opus + sonnet so the model column is exercised, not just placeholder
+# values. cartman_cto runs on the heaviest model (CTO needs to think) — this
+# also keeps the column-width math non-trivial (different lengths).
+_MODEL_BY_AGENT = {
+    "butters_pa": "claude-sonnet-4-6",
+    "cartman_cto": "claude-opus-4-5",
+    "kenny_devops": "claude-sonnet-4-6",
+    "kyle_research": "claude-sonnet-4-6",
+    "randy_smm": "claude-haiku-4-5",
+    "stan_copy": "claude-sonnet-4-6",
+}
+
+
 @pytest.fixture
 async def six_agents(tmp_path):
     """Register a realistic six-agent South Park lineup."""
     active = ActiveTasks()
-    names = [
-        "butters_pa",
-        "cartman_cto",
-        "kenny_devops",
-        "kyle_research",
-        "randy_smm",
-        "stan_copy",
-    ]
+    names = list(_MODEL_BY_AGENT.keys())
     handles = []
     for i, n in enumerate(names):
         h = _make_handle(
@@ -104,6 +112,7 @@ async def six_agents(tmp_path):
             sid=f"{i:08x}-deadbeef-cafe" if i % 2 == 0 else None,
             hot_count=i,
             hot_bytes=i * 1024,
+            model=_MODEL_BY_AGENT[n],
         )
         await AgentRegistry.register(h)
         handles.append(h)
@@ -161,6 +170,67 @@ async def test_status_renders_one_row_per_agent(six_agents):
     assert "отвечает" in text
     assert "активен" in text
     assert "idle" in text
+
+    # Model column: header label + short forms for the configured models.
+    assert "Модель" in rows[0]
+    # cartman_cto runs opus 4.5; sonnet/haiku for the rest.
+    assert "opus 4.5" in arrow_rows[0]
+    butters_row = next(r for r in body if "butters_pa" in r)
+    assert "sonnet 4.6" in butters_row
+    randy_row = next(r for r in body if "randy_smm" in r)
+    assert "haiku 4.5" in randy_row
+
+
+@pytest.mark.parametrize(
+    "model,expected_cell",
+    [
+        ("claude-sonnet-4-6", "sonnet 4.6"),
+        ("claude-opus-4-5", "opus 4.5"),
+        ("claude-haiku-4-5", "haiku 4.5"),
+        ("", "—"),
+        # Custom/unknown model — fall back to a truncated raw string.
+        ("some-custom-deployment", "some-custom-d"),
+        # Older Anthropic naming (version digits BEFORE family) — we don't
+        # try to invent a version, just surface the family.
+        ("claude-3-5-sonnet-20241022", "sonnet"),
+    ],
+)
+async def test_model_column_renders_short_form(
+    tmp_path, model, expected_cell
+):
+    """Exercise the private _short_model helper end-to-end by checking
+    that the rendered Model column contains the expected short form."""
+    snap = dict(AgentRegistry._agents)
+    AgentRegistry._agents.clear()
+    try:
+        active = ActiveTasks()
+        h = _make_handle(
+            "probe",
+            tmp_path=tmp_path,
+            active_tasks=active,
+            model=model,
+        )
+        await AgentRegistry.register(h)
+        msg = _StubMessage(chat_id=1)
+        try:
+            await handle_status(
+                message=msg,  # type: ignore[arg-type]
+                agent_name="probe",
+                session_store=None,
+                hot=None,
+                active_tasks=None,
+            )
+        finally:
+            await AgentRegistry.unregister("probe")
+    finally:
+        AgentRegistry._agents.update(snap)
+
+    text = msg.sent[0][0]
+    pre = text.split("<pre>", 1)[1].split("</pre>", 1)[0]
+    probe_row = pre.split("\n")[2]  # header + sep + first agent row
+    assert expected_cell in probe_row, (
+        f"model={model!r}: expected {expected_cell!r} in row {probe_row!r}"
+    )
 
 
 async def test_status_column_widths_are_uniform(six_agents):
