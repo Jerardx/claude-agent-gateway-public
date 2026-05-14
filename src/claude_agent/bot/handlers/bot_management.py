@@ -228,6 +228,10 @@ async def handle_managed_bot_update(
 
 def build_router() -> Router:
     router = Router(name="bot_management")
-    router.message.register(cmd_createbot, Command("createbot"))
+    # Russian alias kept in sync with the Cyrillic command set in
+    # commands.py::build_router. ignore_case lets /Создатьбота work too.
+    router.message.register(
+        cmd_createbot, Command("createbot", "создатьбота", ignore_case=True)
+    )
     router.managed_bot.register(handle_managed_bot_update)
     return router

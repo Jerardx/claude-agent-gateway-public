@@ -28,17 +28,19 @@ async def handle_start(message: Message, agent_name: str) -> None:
 
 
 async def handle_help(message: Message, agent_name: str) -> None:
+    # Каждая команда работает и на английском, и на русском — варианты
+    # перечислены через "·". Регистр не имеет значения (/Стоп = /стоп).
     await message.answer(
         f"<b>{agent_name}</b> — команды:\n"
-        f"/start    — приветствие\n"
-        f"/status   — текущая сессия и память\n"
-        f"/stop     — прервать активный ход\n"
-        f"/new      — начать новый разговор (новая сессия)\n"
-        f"/reset    — то же что /new\n"
-        f"/compact  — вручную сжать память (HOT→WARM→COLD)\n"
-        f"/tasks    — последние 10 задач этого агента (статусы)\n"
-        f"/createbot &lt;name&gt; — создать нового бота через BotFather и добавить в конфиг\n"
-        f"/help     — это сообщение",
+        f"/start — приветствие\n"
+        f"/help · /помощь — это сообщение\n"
+        f"/status · /статус — состояние сессии и память\n"
+        f"/stop · /стоп — прервать активный ход\n"
+        f"/new · /новый · /reset · /сброс — начать новый разговор\n"
+        f"/compact · /сжать — вручную сжать память (HOT→WARM→COLD)\n"
+        f"/tasks · /задачи — последние 10 задач этого агента\n"
+        f"/createbot · /создатьбота &lt;name&gt; — "
+        f"создать нового бота через BotFather и добавить в конфиг",
         parse_mode="HTML",
     )
 
@@ -300,13 +302,38 @@ async def handle_tasks(message: Message, agent_name: str) -> None:
 
 
 def build_router() -> Router:
+    """Register message handlers for bot commands.
+
+    Each handler accepts BOTH English and Russian aliases so an operator can
+    type whichever feels natural in the moment. ``ignore_case=True`` makes
+    casing irrelevant ("/Стоп", "/STOP", "/стоп" all hit the same handler) —
+    aiogram casefolds both registered names and incoming command names
+    before comparing, which works correctly for Cyrillic.
+
+    Telegram's official ``setMyCommands`` list (BotFather autocomplete)
+    only accepts ASCII command names, so the Cyrillic forms won't show up
+    in the slash-menu UI — they're still delivered to the bot when typed
+    manually, which is what the operator asked for.
+    """
     router = Router(name="commands")
     router.message.register(handle_start, CommandStart())
-    router.message.register(handle_help, Command("help"))
-    router.message.register(handle_stop, Command("stop"))
-    router.message.register(handle_status, Command("status"))
-    router.message.register(handle_reset, Command("new"))
-    router.message.register(handle_reset, Command("reset"))
-    router.message.register(handle_compact, Command("compact"))
-    router.message.register(handle_tasks, Command("tasks"))
+    router.message.register(
+        handle_help, Command("help", "помощь", ignore_case=True)
+    )
+    router.message.register(
+        handle_stop, Command("stop", "стоп", ignore_case=True)
+    )
+    router.message.register(
+        handle_status, Command("status", "статус", ignore_case=True)
+    )
+    router.message.register(
+        handle_reset,
+        Command("new", "reset", "новый", "сброс", ignore_case=True),
+    )
+    router.message.register(
+        handle_compact, Command("compact", "сжать", ignore_case=True)
+    )
+    router.message.register(
+        handle_tasks, Command("tasks", "задачи", ignore_case=True)
+    )
     return router
