@@ -192,30 +192,76 @@ async def dispatch_turn(
                 else None
             )
 
-            response, new_sid = await run_turn(
-                prompt=prompt,
-                cwd=handle.cfg.workspace,
-                model=handle.cfg.model,
-                system_prompt=(
-                    handle.cfg.system_reminder_group
-                    if (chat_id < 0)
-                    else handle.cfg.system_reminder_private
-                ) or None,
-                env=handle.cfg.env,
-                resume_session_id=resume_sid,
-                mcp_servers=build_mcp_servers(
-                    handle.cfg.mcp_servers,
-                    bot_token=bot_token,
-                    agent_name=handle.name,
-                    dispatch_url=dispatch_url,
-                    dispatch_token=(gw.webhook_token or None),
+            # Wrap run_turn in an asyncio.Task and register it with the
+            # agent's ActiveTasks so /status reflects the in-flight dispatched
+            # turn and /stop can cancel it — exactly like user-initiated
+            # turns in bot/processor.py. Without this, the worker awaits
+            # run_turn inline and the agent looks idle from the outside even
+            # though TaskService has the row at in_progress.
+            turn_task = asyncio.create_task(
+                run_turn(
+                    prompt=prompt,
+                    cwd=handle.cfg.workspace,
+                    model=handle.cfg.model,
+                    system_prompt=(
+                        handle.cfg.system_reminder_group
+                        if (chat_id < 0)
+                        else handle.cfg.system_reminder_private
+                    ) or None,
+                    env=handle.cfg.env,
+                    resume_session_id=resume_sid,
+                    mcp_servers=build_mcp_servers(
+                        handle.cfg.mcp_servers,
+                        bot_token=bot_token,
+                        agent_name=handle.name,
+                        dispatch_url=dispatch_url,
+                        dispatch_token=(gw.webhook_token or None),
+                    ),
+                    permission_mode=handle.cfg.permission_mode or None,
+                    allowed_tools=handle.cfg.allowed_tools or None,
+                    disallowed_tools=handle.cfg.disallowed_tools or None,
+                    on_event=None,
+                    on_partial_text=None,
                 ),
-                permission_mode=handle.cfg.permission_mode or None,
-                allowed_tools=handle.cfg.allowed_tools or None,
-                disallowed_tools=handle.cfg.disallowed_tools or None,
-                on_event=None,
-                on_partial_text=None,
+                name=f"dispatched-turn-{handle.name}-{chat_id}",
             )
+            await handle.active_tasks.register(handle.name, chat_id, turn_task)
+
+            try:
+                response, new_sid = await turn_task
+            except asyncio.CancelledError:
+                # Operator pressed /stop (or cancellation propagated from the
+                # chat-queue worker). Move the task row to cancelled and
+                # acknowledge in chat. Re-raise NOT needed — we want the
+                # worker to keep draining the queue for this chat.
+                log.info(
+                    "dispatch_turn_cancelled",
+                    target=handle.name,
+                    from_agent=from_agent,
+                    chat_id=chat_id,
+                    task_id=task_attached,
+                )
+                if _task_service is not None and task_attached is not None:
+                    try:
+                        await _task_service.cancel(
+                            task_attached, actor=handle.name
+                        )
+                    except (LookupError, ValueError) as e:
+                        log.warning(
+                            "task_cancel_failed",
+                            task_id=task_attached,
+                            error=str(e),
+                        )
+                try:
+                    await send_response_to_chat(
+                        handle.bot,
+                        chat_id=chat_id,
+                        text="⏹ Остановлено.",
+                        thread_id=thread_id,
+                    )
+                except Exception:  # noqa: BLE001
+                    pass
+                return
 
             if new_sid and new_sid != resume_sid:
                 await handle.session_store.save(handle.name, chat_id, new_sid)
