@@ -123,7 +123,10 @@ async def six_agents(tmp_path):
             await AgentRegistry.unregister(n)
 
 
-async def test_status_renders_one_row_per_agent(six_agents):
+async def test_status_renders_one_line_per_agent(six_agents):
+    """The new format is ``<icon> <b>name</b> — model — state`` on a
+    single line per agent. No <pre> block, no memory/session columns —
+    those were unreadable on mobile."""
     msg = _StubMessage(chat_id=-1001234567890)
     await handle_status(
         message=msg,  # type: ignore[arg-type]
@@ -137,18 +140,23 @@ async def test_status_renders_one_row_per_agent(six_agents):
     text, kwargs = msg.sent[0]
     assert kwargs.get("parse_mode") == "HTML"
 
-    # Header: chat + agent count line.
+    # Header: agent count + chat id, no <pre>.
+    assert "🤖 Агенты" in text
+    assert "<b>6</b>" in text
     assert "-1001234567890" in text
-    assert "агентов: <b>6</b>" in text
+    assert "<pre>" not in text
+    # Sanity: previous-format markers must be gone.
+    assert "Сессия" not in text
+    assert "HOT" not in text
+    assert "WARM" not in text
+    assert "COLD" not in text
+    assert "Модель" not in text  # the column header is gone; "sonnet" stays
 
-    # Monospace block is present and well-formed.
-    assert "<pre>" in text and "</pre>" in text
-    pre = text.split("<pre>", 1)[1].split("</pre>", 1)[0]
-    rows = pre.split("\n")
-    # 1 header + 1 separator + 6 agent rows
-    assert len(rows) == 8, rows
+    lines = text.split("\n")
+    # 1 header + 1 blank + 6 agent rows + 1 blank + 1 legend = 10
+    assert len(lines) == 10, lines
 
-    # Each agent appears exactly once (registry sorted alphabetically).
+    # AgentRegistry sorts names alphabetically; the body keeps that order.
     expected_order = [
         "butters_pa",
         "cartman_cto",
@@ -157,49 +165,102 @@ async def test_status_renders_one_row_per_agent(six_agents):
         "randy_smm",
         "stan_copy",
     ]
-    body = rows[2:]
+    body = lines[2:8]
     for i, name in enumerate(expected_order):
-        assert name in body[i], f"row {i} should contain {name}: {body[i]!r}"
+        assert f"<b>{name}</b>" in body[i], (
+            f"row {i} should contain {name}: {body[i]!r}"
+        )
 
-    # The responding agent (cartman_cto) is the only one marked with the arrow.
-    arrow_rows = [r for r in body if "→" in r]
-    assert len(arrow_rows) == 1
-    assert "cartman_cto" in arrow_rows[0]
+    # The responding agent is the only one with the ⟳ "отвечает" marker.
+    responding = [r for r in body if "отвечает" in r]
+    assert len(responding) == 1
+    assert "cartman_cto" in responding[0]
+    assert responding[0].startswith("⟳ ")
 
-    # Legend is present, in Russian.
-    assert "отвечает" in text
-    assert "активен" in text
-    assert "idle" in text
+    # Idle agents must not be flagged as "активен" — that pair is reserved
+    # for genuinely in-flight work registered in ActiveTasks. Idle wins by
+    # default in the six_agents fixture (no tasks registered).
+    idle_rows = [r for r in body if r.startswith("○ ")]
+    assert len(idle_rows) == 5  # everyone except cartman_cto
 
-    # Model column: header label + short forms for the configured models.
-    assert "Модель" in rows[0]
-    # cartman_cto runs opus 4.5; sonnet/haiku for the rest.
-    assert "opus 4.5" in arrow_rows[0]
+    # Model labels: cartman_cto runs opus 4.5; randy is haiku 4.5; rest sonnet 4.6.
+    assert "opus 4.5" in responding[0]
     butters_row = next(r for r in body if "butters_pa" in r)
     assert "sonnet 4.6" in butters_row
     randy_row = next(r for r in body if "randy_smm" in r)
     assert "haiku 4.5" in randy_row
+
+    # Legend on its own line at the bottom, italics, all three glyphs spelled out.
+    assert lines[-1] == "<i>⟳ отвечает · ● активен · ○ idle</i>"
+
+
+async def test_status_marks_active_agent_separately(tmp_path):
+    """An agent with a live task in ActiveTasks renders as ●/активен,
+    distinct from both the responding agent (⟳) and idle ones (○)."""
+    snap = dict(AgentRegistry._agents)
+    AgentRegistry._agents.clear()
+    try:
+        active = ActiveTasks()
+        h_a = _make_handle("alpha", tmp_path=tmp_path, active_tasks=active)
+        h_b = _make_handle("bravo", tmp_path=tmp_path, active_tasks=active)
+        await AgentRegistry.register(h_a)
+        await AgentRegistry.register(h_b)
+
+        # Register a real in-flight task for bravo in this chat.
+        chat_id = -42
+        import asyncio
+        live = asyncio.create_task(asyncio.sleep(60))
+        try:
+            await active.register("bravo", chat_id, live)
+
+            msg = _StubMessage(chat_id=chat_id)
+            await handle_status(
+                message=msg,  # type: ignore[arg-type]
+                agent_name="alpha",  # alpha is the responder
+                session_store=None,
+                hot=None,
+                active_tasks=None,
+            )
+        finally:
+            live.cancel()
+            try:
+                await live
+            except asyncio.CancelledError:
+                pass
+            await AgentRegistry.unregister("alpha")
+            await AgentRegistry.unregister("bravo")
+    finally:
+        AgentRegistry._agents.update(snap)
+
+    text = msg.sent[0][0]
+    lines = text.split("\n")
+    alpha_line = next(line for line in lines if "alpha" in line)
+    bravo_line = next(line for line in lines if "bravo" in line)
+    assert alpha_line.startswith("⟳ ") and "отвечает" in alpha_line
+    assert bravo_line.startswith("● ") and "активен" in bravo_line
 
 
 @pytest.mark.parametrize(
     "model,expected_cell",
     [
         ("claude-sonnet-4-6", "sonnet 4.6"),
-        ("claude-opus-4-5", "opus 4.5"),
+        ("claude-opus-4-7", "opus 4.7"),
         ("claude-haiku-4-5", "haiku 4.5"),
         ("", "—"),
-        # Custom/unknown model — fall back to a truncated raw string.
-        ("some-custom-deployment", "some-custom-d"),
+        # Custom/unknown model — fall back to a truncated raw string. The
+        # /status formatter caps unknown ids at 22 chars; "some-custom-deployment"
+        # is exactly 22 so it survives intact.
+        ("some-custom-deployment", "some-custom-deployment"),
         # Older Anthropic naming (version digits BEFORE family) — we don't
         # try to invent a version, just surface the family.
         ("claude-3-5-sonnet-20241022", "sonnet"),
     ],
 )
-async def test_model_column_renders_short_form(
+async def test_model_label_renders_short_form(
     tmp_path, model, expected_cell
 ):
-    """Exercise the private _short_model helper end-to-end by checking
-    that the rendered Model column contains the expected short form."""
+    """The private _short_model helper must produce the expected label
+    for each model the operator can plausibly configure."""
     snap = dict(AgentRegistry._agents)
     AgentRegistry._agents.clear()
     try:
@@ -226,35 +287,10 @@ async def test_model_column_renders_short_form(
         AgentRegistry._agents.update(snap)
 
     text = msg.sent[0][0]
-    pre = text.split("<pre>", 1)[1].split("</pre>", 1)[0]
-    probe_row = pre.split("\n")[2]  # header + sep + first agent row
-    assert expected_cell in probe_row, (
-        f"model={model!r}: expected {expected_cell!r} in row {probe_row!r}"
+    probe_line = next(line for line in text.split("\n") if "probe" in line)
+    assert expected_cell in probe_line, (
+        f"model={model!r}: expected {expected_cell!r} in line {probe_line!r}"
     )
-
-
-async def test_status_column_widths_are_uniform(six_agents):
-    """All body rows must share the header's width — otherwise the table
-    looks ragged in Telegram's <pre>."""
-    msg = _StubMessage(chat_id=-1001234567890)
-    await handle_status(
-        message=msg,  # type: ignore[arg-type]
-        agent_name="cartman_cto",
-        session_store=None,
-        hot=None,
-        active_tasks=None,
-    )
-    text = msg.sent[0][0]
-    pre = text.split("<pre>", 1)[1].split("</pre>", 1)[0]
-    rows = pre.split("\n")
-    header_len = len(rows[0])
-    assert len(rows[1]) == header_len  # separator
-    for i, row in enumerate(rows[2:], start=2):
-        # Allow trailing-space variance from f-string padding to be absent —
-        # we only care the prefix up to the COLD column is laid out.
-        assert (
-            len(row.rstrip()) <= header_len
-        ), f"row {i} wider than header ({len(row.rstrip())} > {header_len}): {row!r}"
 
 
 async def test_status_empty_registry(tmp_path, monkeypatch):

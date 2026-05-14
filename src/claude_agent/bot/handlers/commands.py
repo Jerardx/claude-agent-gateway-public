@@ -61,18 +61,26 @@ async def handle_status(
     hot: HotMemory,
     active_tasks: ActiveTasks,
 ) -> None:
-    """Compact, single-glance status for ALL registered agents in this chat.
+    """One-line-per-agent status for ALL registered agents in this chat.
 
-    Layout: one Russian-language header line, a monospace ``<pre>`` table
-    with one row per agent, and a one-line legend. Designed to stay readable
-    in chat even with 6+ agents — the earlier "block per agent" format
-    sprawled across 30+ lines for the full South Park team.
+    Earlier revisions rendered a monospace ``<pre>`` table with HOT/WARM/COLD
+    memory sizes, the session id, and the model — too many columns. In real
+    Telegram (especially mobile) the table wrapped and the layout fell apart.
+    This revision drops everything but the three things the operator actually
+    needs at-a-glance:
 
-    Per-agent reads run via :func:`asyncio.gather` so adding more agents
-    doesn't proportionally slow the command down.
+        <icon> <agent_name> — <model> — <state>
+
+    where ``icon`` and ``state`` agree:
+
+        ⟳  отвечает  — this bot just replied to /status
+        ●  активен   — has an in-flight turn (regular OR dispatched)
+        ○  idle      — no active work
+
+    Memory/session inspection moved out of the operator-facing surface;
+    those still live on the handles for ``/compact`` and Mini App if anyone
+    wants them later.
     """
-    from claude_agent.memory.cold import ColdMemory as _ColdMemory
-    from claude_agent.memory.warm import WarmMemory as _WarmMemory
     from claude_agent.runner.agent_registry import AgentRegistry
 
     chat_id = message.chat.id
@@ -82,72 +90,32 @@ async def handle_status(
         return
 
     async def _collect(name: str) -> dict | None:
-        """Gather one row of stats; swallow per-field errors so a single
-        broken agent doesn't blank the whole table."""
+        """Pull the three fields we care about for one agent. Per-field
+        try/except keeps a single broken handle from blanking the whole
+        listing — same defensive style as before, just smaller surface."""
         handle = AgentRegistry.get(name)
         if handle is None:
             return None
-        try:
-            sid = await handle.session_store.get(name, chat_id)
-        except Exception:  # noqa: BLE001
-            sid = None
-        try:
-            stats = await handle.hot.stats()
-        except Exception:  # noqa: BLE001
-            stats = {"count": 0, "size_bytes": 0}
-        try:
-            warm_kb = (await _WarmMemory(handle.hot.workspace).size_bytes()) // 1024
-        except Exception:  # noqa: BLE001
-            warm_kb = 0
-        try:
-            cold_kb = (await _ColdMemory(handle.hot.workspace).size_bytes()) // 1024
-        except Exception:  # noqa: BLE001
-            cold_kb = 0
         try:
             active = await handle.active_tasks.is_active(name, chat_id)
         except Exception:  # noqa: BLE001
             active = False
         # Read model straight from AgentConfig — that's the value actually
-        # passed into run_turn(model=...), so a /status reading mirrors
-        # exactly what the agent's next turn will use.
+        # passed into run_turn(model=...), so /status mirrors exactly what
+        # the agent's next turn will use.
         model = getattr(handle.cfg, "model", "") or ""
-        return {
-            "name": name,
-            "active": active,
-            "sid": sid,
-            "model": model,
-            "hot_count": int(stats.get("count", 0) or 0),
-            "hot_kb": int((stats.get("size_bytes", 0) or 0)) // 1024,
-            "warm_kb": warm_kb,
-            "cold_kb": cold_kb,
-        }
+        return {"name": name, "active": active, "model": model}
 
     rows = [r for r in await asyncio.gather(*(_collect(n) for n in names)) if r]
     if not rows:
         await message.answer("Нет зарегистрированных агентов.")
         return
 
-    def _fmt_kb(kb: int) -> str:
-        # "—" instead of "0K" so a fresh agent's row reads as blank rather
-        # than a wall of zeroes — keeps the eye on agents that DO have state.
-        return f"{kb}K" if kb > 0 else "—"
-
-    def _fmt_hot(count: int, kb: int) -> str:
-        if not count and not kb:
-            return "—"
-        return f"{count}·{kb}K"
-
     def _short_model(raw: str) -> str:
-        """Compact a full Anthropic model id for the table cell.
-
-        ``claude-sonnet-4-6`` → ``sonnet 4.6``,
-        ``claude-opus-4-5``   → ``opus 4.5``,
-        ``claude-haiku-4-5``  → ``haiku 4.5``.
-
-        For unknown/unusual model strings (older snapshot-style names,
-        custom deployments) fall back to the raw value truncated to a
-        reasonable cell width so the table doesn't blow up.
-        """
+        """``claude-sonnet-4-6`` → ``sonnet 4.6``,
+        ``claude-opus-4-7`` → ``opus 4.7``, etc. Unknown patterns fall back
+        to a truncated raw id so a misconfigured agent doesn't break the
+        whole listing."""
         if not raw:
             return "—"
         toks = raw.lower().split("-")
@@ -156,66 +124,36 @@ async def handle_status(
         )
         if family is not None:
             i = toks.index(family)
-            digits = []
+            digits: list[str] = []
             for tok in toks[i + 1 : i + 4]:
                 if tok.isdigit():
                     digits.append(tok)
                 else:
                     break
             return f"{family} {'.'.join(digits)}" if digits else family
-        return raw if len(raw) <= 14 else raw[:13] + "…"
+        return raw if len(raw) <= 22 else raw[:21] + "…"
 
-    # Marker is two visible columns wide. "→ " for the responding agent,
-    # plain "  " otherwise. Keeps every name left-aligned regardless of who
-    # replied, which matters in monospace tables.
-    marked_names = [
-        ("→ " if r["name"] == agent_name else "  ") + r["name"] for r in rows
-    ]
-    model_cells = [_short_model(r["model"]) for r in rows]
-
-    NAME_W = max(len("Агент") + 2, max(len(s) for s in marked_names))
-    MODEL_W = max(len("Модель"), max(len(s) for s in model_cells))
-    STAT_W = 4
-    SESS_W = 9
-    HOT_W = 9
-    SIZE_W = 5
-
-    header = (
-        f"{'Агент':<{NAME_W}}  "
-        f"{'Модель':<{MODEL_W}}  "
-        f"{'Сост':<{STAT_W}}  "
-        f"{'Сессия':<{SESS_W}}  "
-        f"{'HOT':<{HOT_W}}  "
-        f"{'WARM':<{SIZE_W}}  "
-        f"{'COLD':<{SIZE_W}}"
-    )
-    sep = "─" * len(header)
-
-    body: list[str] = [header, sep]
-    for r, name_cell, model_cell in zip(
-        rows, marked_names, model_cells, strict=True
-    ):
-        status = "●" if r["active"] else "○"
-        sid_cell = (r["sid"][:8] + "…") if r["sid"] else "—"
-        body.append(
-            f"{name_cell:<{NAME_W}}  "
-            f"{model_cell:<{MODEL_W}}  "
-            f"{status:<{STAT_W}}  "
-            f"{sid_cell:<{SESS_W}}  "
-            f"{_fmt_hot(r['hot_count'], r['hot_kb']):<{HOT_W}}  "
-            f"{_fmt_kb(r['warm_kb']):<{SIZE_W}}  "
-            f"{_fmt_kb(r['cold_kb']):<{SIZE_W}}"
-        )
-
-    table = "<pre>" + _html.escape("\n".join(body)) + "</pre>"
-    out = [
-        f"💬 чат <code>{chat_id}</code> · агентов: <b>{len(rows)}</b>",
+    # Per-row classification: the agent that received the /status command
+    # outranks "active" — they're necessarily active (it's running THIS
+    # turn) but "отвечает" is the more useful label for the operator.
+    lines: list[str] = [
+        f"🤖 Агенты · <b>{len(rows)}</b> · чат <code>{_html.escape(str(chat_id))}</code>",
         "",
-        table,
-        "",
-        "<i>→ отвечает · ● активен · ○ idle</i>",
     ]
-    await message.answer("\n".join(out), parse_mode="HTML")
+    for r in rows:
+        if r["name"] == agent_name:
+            icon, state = "⟳", "отвечает"
+        elif r["active"]:
+            icon, state = "●", "активен"
+        else:
+            icon, state = "○", "idle"
+        name_safe = _html.escape(r["name"])
+        model_safe = _html.escape(_short_model(r["model"]))
+        lines.append(f"{icon} <b>{name_safe}</b> — {model_safe} — {state}")
+    lines.append("")
+    lines.append("<i>⟳ отвечает · ● активен · ○ idle</i>")
+
+    await message.answer("\n".join(lines), parse_mode="HTML")
 
 
 async def handle_reset(

@@ -832,23 +832,21 @@
           </div>
           <div class="cmd-body">
             <div class="cmd-detail">
-              Сводный снимок по всем агентам, зарегистрированным в <code>AgentRegistry</code> — независимо от того, какой бот получил команду. Одна моноширинная таблица: имя · модель (<code>opus/sonnet/haiku</code> из <code>agents.json</code>) · состояние (<code>●</code> активен / <code>○</code> idle) · сессия · HOT (<code>count·KB</code>) · WARM (KB) · COLD (KB). Нулевые значения отображаются как «—» чтобы заполненные поля бросались в глаза. Тот агент, кто фактически ответил, помечен стрелкой <code>→</code>. Все per-agent чтения идут через <code>asyncio.gather</code>, так что добавление новых ботов не растягивает команду линейно.
+              Сводный снимок по всем агентам, зарегистрированным в <code>AgentRegistry</code> — независимо от того, какой бот получил команду. Одна строка на агента в формате <code>&lt;icon&gt; &lt;имя&gt; — &lt;модель&gt; — &lt;состояние&gt;</code>. Иконки и состояния согласованы: <code>⟳</code> «отвечает» (бот, который реально обрабатывает /status сейчас), <code>●</code> «активен» (у агента есть in-flight ход — обычный или dispatched), <code>○</code> «idle». Модель читается напрямую из <code>handle.cfg.model</code> — та же строка, которая уходит в <code>run_turn(model=…)</code>. Per-agent чтения идут через <code>asyncio.gather</code>, так что 6+ ботов в реестре не растягивают команду линейно.
               <div class="cmd-example">
-                💬 чат <code>-1003716085765</code> · агентов: <strong>6</strong><br>
+                🤖 Агенты · <strong>6</strong> · чат <code>-1003716085765</code><br>
                 <br>
-                <pre style="margin:0;padding:0;background:transparent;color:inherit;font-family:inherit;font-size:13px;line-height:1.5">Агент            Модель      Сост  Сессия     HOT        WARM   COLD
-─────────────────────────────────────────────────────────────────────
-  butters_pa     sonnet 4.6  ●     a1b2c3d4…  —          —      —
-→ cartman_cto    opus 4.5    ●     11223344…  15·8K      —      —
-  kenny_devops   sonnet 4.6  ○     fedcba98…  3·2K       —      —
-  kyle_research  sonnet 4.6  ○     —          —          —      —
-  randy_smm      haiku 4.5   ○     deadbeef…  7·4K       —      —
-  stan_copy      sonnet 4.6  ○     —          1·0K       —      —</pre>
+                ○ <strong>butters_pa</strong> — sonnet 4.6 — idle<br>
+                ⟳ <strong>cartman_cto</strong> — sonnet 4.6 — отвечает<br>
+                ● <strong>kenny_devops</strong> — opus 4.7 — активен<br>
+                ○ <strong>kyle_research</strong> — sonnet 4.6 — idle<br>
+                ○ <strong>randy_smm</strong> — sonnet 4.6 — idle<br>
+                ○ <strong>stan_copy</strong> — sonnet 4.6 — idle<br>
                 <br>
-                <em>→ отвечает · ● активен · ○ idle</em>
+                <em>⟳ отвечает · ● активен · ○ idle</em>
               </div>
               <div class="callout info" style="margin-top:10px">
-                Колонка <strong>Модель</strong> читается напрямую из <code>handle.cfg.model</code> — это та самая строка, которая летит в <code>run_turn(model=…)</code>. Если хочешь увидеть смену модели после правки <code>config/agents.json</code> — нужен рестарт gateway. Сокращения собираются по шаблону <code>claude-{family}-{maj}-{min}</code> → <code>family maj.min</code>; для нераспознанных имён колонка показывает усечённый raw-id.
+                Раньше вывод был моноширинной таблицей с колонками <code>Сессия / HOT / WARM / COLD</code> — на мобильном Telegram она расползалась и читалась плохо. Memory- и session-инспекция убрана с операторской поверхности: эти данные по-прежнему живут на <code>AgentHandle</code> и доступны через Mini App / <code>/compact</code>. Сокращения моделей: <code>claude-{family}-{maj}-{min}</code> → <code>family maj.min</code>; для нераспознанных имён показывается усечённый raw-id (cap 22 символа).
               </div>
             </div>
           </div>
