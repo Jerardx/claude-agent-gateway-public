@@ -251,12 +251,27 @@ class TaskStore:
         agent: str | None = None,
         status: TaskStatus | None = None,
         parent_task_id: int | None = None,
+        created_by: str | None = None,
+        since: datetime | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> list[Task]:
-        """List tasks newest-first, with optional filters."""
+        """List tasks newest-first, with optional filters.
+
+        ``created_by`` matches the column exactly (e.g. ``"operator"``,
+        ``"cartman_cto"``, ``"api"``). ``since`` is inclusive lower bound
+        on ``created_at`` — pass a tz-aware datetime; we serialise it to
+        an ISO 8601 string for the SQL comparison.
+        """
         return await asyncio.to_thread(
-            self._list_sync, agent, status, parent_task_id, limit, offset
+            self._list_sync,
+            agent,
+            status,
+            parent_task_id,
+            created_by,
+            since,
+            limit,
+            offset,
         )
 
     def _list_sync(
@@ -264,20 +279,18 @@ class TaskStore:
         agent: str | None,
         status: TaskStatus | None,
         parent_task_id: int | None,
+        created_by: str | None,
+        since: datetime | None,
         limit: int,
         offset: int,
     ) -> list[Task]:
-        clauses: list[str] = []
-        params: list = []
-        if agent is not None:
-            clauses.append("agent = ?")
-            params.append(agent)
-        if status is not None:
-            clauses.append("status = ?")
-            params.append(status.value)
-        if parent_task_id is not None:
-            clauses.append("parent_task_id = ?")
-            params.append(parent_task_id)
+        clauses, params = self._build_filter(
+            agent=agent,
+            status=status,
+            parent_task_id=parent_task_id,
+            created_by=created_by,
+            since=since,
+        )
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         sql = (
             f"SELECT * FROM tasks {where} "
@@ -293,10 +306,49 @@ class TaskStore:
         *,
         agent: str | None = None,
         status: TaskStatus | None = None,
+        created_by: str | None = None,
+        since: datetime | None = None,
     ) -> int:
-        return await asyncio.to_thread(self._count_sync, agent, status)
+        return await asyncio.to_thread(
+            self._count_sync, agent, status, created_by, since
+        )
 
-    def _count_sync(self, agent: str | None, status: TaskStatus | None) -> int:
+    def _count_sync(
+        self,
+        agent: str | None,
+        status: TaskStatus | None,
+        created_by: str | None,
+        since: datetime | None,
+    ) -> int:
+        clauses, params = self._build_filter(
+            agent=agent,
+            status=status,
+            created_by=created_by,
+            since=since,
+        )
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        with open_db(self.db_path) as conn:
+            row = conn.execute(
+                f"SELECT COUNT(*) AS n FROM tasks {where}", params
+            ).fetchone()
+            return int(row["n"]) if row else 0
+
+    # ── filter builder (shared by list + count + summary) ──────────────────
+
+    @staticmethod
+    def _build_filter(
+        *,
+        agent: str | None = None,
+        status: TaskStatus | None = None,
+        parent_task_id: int | None = None,
+        created_by: str | None = None,
+        since: datetime | None = None,
+    ) -> tuple[list[str], list]:
+        """Translate the shared filter kwargs into ``(WHERE-clauses, params)``.
+
+        Kept in one place so ``list``, ``count``, and ``summary_by_agent``
+        can never drift apart on which filters they honour.
+        """
         clauses: list[str] = []
         params: list = []
         if agent is not None:
@@ -305,12 +357,58 @@ class TaskStore:
         if status is not None:
             clauses.append("status = ?")
             params.append(status.value)
+        if parent_task_id is not None:
+            clauses.append("parent_task_id = ?")
+            params.append(parent_task_id)
+        if created_by is not None:
+            clauses.append("created_by = ?")
+            params.append(created_by)
+        if since is not None:
+            clauses.append("created_at >= ?")
+            params.append(since.isoformat())
+        return clauses, params
+
+    # ── aggregates ─────────────────────────────────────────────────────────
+
+    async def summary_by_agent(
+        self,
+        *,
+        agent: str | None = None,
+        created_by: str | None = None,
+        since: datetime | None = None,
+    ) -> dict[str, dict[str, int]]:
+        """Return ``{agent_name: {status: count, ..., "total": N}}``.
+
+        Single SQL ``GROUP BY agent, status`` — cheap regardless of how
+        many tasks live in the DB. Used by the ``task_queue`` MCP server's
+        ``tasks_summary`` tool so the orchestrator can ask "who has what
+        in flight?" in one round trip.
+        """
+        return await asyncio.to_thread(
+            self._summary_by_agent_sync, agent, created_by, since
+        )
+
+    def _summary_by_agent_sync(
+        self,
+        agent: str | None,
+        created_by: str | None,
+        since: datetime | None,
+    ) -> dict[str, dict[str, int]]:
+        clauses, params = self._build_filter(
+            agent=agent, created_by=created_by, since=since
+        )
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        sql = (
+            f"SELECT agent, status, COUNT(*) AS n FROM tasks {where} "
+            f"GROUP BY agent, status"
+        )
+        out: dict[str, dict[str, int]] = {}
         with open_db(self.db_path) as conn:
-            row = conn.execute(
-                f"SELECT COUNT(*) AS n FROM tasks {where}", params
-            ).fetchone()
-            return int(row["n"]) if row else 0
+            for row in conn.execute(sql, params).fetchall():
+                bucket = out.setdefault(row["agent"], {"total": 0})
+                bucket[row["status"]] = int(row["n"])
+                bucket["total"] += int(row["n"])
+        return out
 
     # ── events ─────────────────────────────────────────────────────────────
 

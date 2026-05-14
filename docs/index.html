@@ -1191,11 +1191,124 @@ telegram_send_file(
         </div>
       </div>
 
+      <h3 style="font-size:1rem;font-weight:600;margin:32px 0 12px;color:var(--text)">Встроенный сервер: <code>task_queue</code></h3>
+      <p>Read-only окно в очередь задач (<code>data/gateway.db</code>). Полезно оркестратору вроде <code>cartman_cto</code>, который хочет ответить на «что у кого в работе?» без печати <code>/tasks</code> в чате. Три инструмента; все запросы — GET на <code>/internal/tasks/*</code>, аутентификация по тому же <code>X-Dispatch-Token</code>, что и у <code>agent_dispatch</code>.</p>
+
+      <div class="cmd-group">
+
+        <div class="cmd-card">
+          <div class="cmd-header" onclick="toggleCard(this)">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-info">MCP</span>
+              <span class="cmd-code">get_tasks</span>
+            </div>
+            <div class="cmd-desc">Список задач с фильтрами; опциональный summary-режим</div>
+            <button class="copy-btn" onclick="copyCmd(event,'get_tasks(agent=&quot;kyle_research&quot;, status=&quot;in_progress&quot;, limit=20)')">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
+              Копировать
+            </button>
+            <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </div>
+          <div class="cmd-body">
+            <div class="cmd-detail">
+              <strong>Параметры (все опциональные):</strong>
+              <table class="cfg-table" style="margin-top:10px">
+                <thead><tr><th>Параметр</th><th>Тип</th><th>Описание</th></tr></thead>
+                <tbody>
+                  <tr><td><code>agent</code></td><td>string</td><td>Имя агента из <code>agents.json</code></td></tr>
+                  <tr><td><code>status</code></td><td>enum</td><td><code>pending / in_progress / done / failed / cancelled</code></td></tr>
+                  <tr><td><code>created_by</code></td><td>string</td><td>Кто создал: <code>operator</code>, имя агента (для inter-agent dispatch), <code>api</code> (для тасков через REST)</td></tr>
+                  <tr><td><code>since</code></td><td>ISO 8601</td><td>Нижняя граница <code>created_at</code> включительно. Например <code>2026-05-13T00:00:00Z</code></td></tr>
+                  <tr><td><code>limit</code></td><td>int</td><td>1–200, default 20</td></tr>
+                  <tr><td><code>offset</code></td><td>int</td><td>Для пагинации</td></tr>
+                  <tr><td><code>summary_only</code></td><td>bool</td><td>Если <code>true</code> — вернуть только <code>{total, by_status}</code>, без тел задач. Экономит контекст когда нужны только счётчики</td></tr>
+                </tbody>
+              </table>
+              <strong style="display:block;margin-top:14px">Пример (одна строка на задачу):</strong>
+              <pre style="margin-top:8px;border:1px solid var(--border);border-radius:8px;padding:14px;font-size:.8rem;overflow-x:auto"><code>get_tasks(agent="kyle_research", since="2026-05-14T00:00:00Z")
+# total matching: 3
+# #42 · done · kyle_research · 2026-05-14T03:00:12 · Сравни 3 видеогенератора
+# #41 · in_progress · kyle_research · 2026-05-14T02:51:08 · Свежий обзор по теме X
+# #40 · pending · kyle_research · 2026-05-14T02:48:00 · ...</code></pre>
+              <strong style="display:block;margin-top:14px">Пример (summary):</strong>
+              <pre style="margin-top:8px;border:1px solid var(--border);border-radius:8px;padding:14px;font-size:.8rem;overflow-x:auto"><code>get_tasks(status="failed", since="2026-05-14T00:00:00Z", summary_only=True)
+# total: 2
+# failed: 2</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="cmd-header" onclick="toggleCard(this)">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-info">MCP</span>
+              <span class="cmd-code">get_task</span>
+            </div>
+            <div class="cmd-desc">Одна задача целиком + audit-trail событий</div>
+            <button class="copy-btn" onclick="copyCmd(event,'get_task(task_id=42)')">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
+              Копировать
+            </button>
+            <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </div>
+          <div class="cmd-body">
+            <div class="cmd-detail">
+              <strong>Параметры:</strong>
+              <table class="cfg-table" style="margin-top:10px">
+                <thead><tr><th>Параметр</th><th>Обязателен</th><th>Описание</th></tr></thead>
+                <tbody>
+                  <tr><td><code>task_id</code></td><td>✅</td><td>id из <code>get_tasks</code></td></tr>
+                </tbody>
+              </table>
+              <p style="margin-top:10px">Возвращает полное описание задачи (<code>title</code>, <code>description</code>, <code>result_text</code>, <code>error_message</code>) + список всех переходов статуса с <code>actor</code> и <code>occurred_at</code>. Удобно когда <code>get_tasks</code> показал интересную строку и хочется понять, что именно произошло.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="cmd-header" onclick="toggleCard(this)">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-info">MCP</span>
+              <span class="cmd-code">tasks_summary</span>
+            </div>
+            <div class="cmd-desc">Сводка «у кого что» — счётчики по каждому агенту</div>
+            <button class="copy-btn" onclick="copyCmd(event,'tasks_summary()')">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 0 1 0 1.5h-1.5a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-1.5a.75.75 0 0 1 1.5 0v1.5A1.75 1.75 0 0 1 9.25 16h-7.5A1.75 1.75 0 0 1 0 14.25Z"/><path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0 1 14.25 11h-7.5A1.75 1.75 0 0 1 5 9.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>
+              Копировать
+            </button>
+            <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </div>
+          <div class="cmd-body">
+            <div class="cmd-detail">
+              <strong>Параметры (все опциональные):</strong>
+              <table class="cfg-table" style="margin-top:10px">
+                <thead><tr><th>Параметр</th><th>Тип</th><th>Описание</th></tr></thead>
+                <tbody>
+                  <tr><td><code>agent</code></td><td>string</td><td>Сузить до одного агента</td></tr>
+                  <tr><td><code>created_by</code></td><td>string</td><td>Например <code>"cartman_cto"</code>, чтобы посмотреть «только то что я сам задиспатчил»</td></tr>
+                  <tr><td><code>since</code></td><td>ISO 8601</td><td>Нижняя граница <code>created_at</code></td></tr>
+                </tbody>
+              </table>
+              <p style="margin-top:10px">Один <code>GROUP BY agent, status</code> в SQL — дёшево даже на тысячах задач. Агенты без единой задачи не появляются в результате (если нужны нули — объединяй со списком известных агентов на клиенте). Сортировка — busiest сверху.</p>
+              <strong style="display:block;margin-top:14px">Пример:</strong>
+              <pre style="margin-top:8px;border:1px solid var(--border);border-radius:8px;padding:14px;font-size:.8rem;overflow-x:auto"><code>tasks_summary()
+# kyle_research · total: 7 · pending: 1 · in_progress: 2 · done: 4
+# stan_copy · total: 3 · done: 3
+# randy_smm · total: 1 · pending: 1</code></pre>
+              <div class="callout info" style="margin-top:12px">
+                Требует <code>gateway.webhook_enabled: true</code> в <code>agents.json</code> — как и <code>agent_dispatch</code>, ходит через тот же HTTP-мост на 127.0.0.1.
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
       <h3 style="font-size:1rem;font-weight:600;margin:32px 0 12px;color:var(--text)">Подключение серверов в agents.json</h3>
       <pre style="background:var(--bg-alt);border:1px solid var(--border);border-radius:8px;padding:14px;font-size:.8rem;overflow-x:auto"><code>{
   "agents": {
-    "my-agent": {
-      "mcp_servers": ["telegram_sender", "agent_dispatch"]
+    "cartman_cto": {
+      "mcp_servers": ["telegram_sender", "agent_dispatch", "task_queue"]
     }
   }
 }</code></pre>

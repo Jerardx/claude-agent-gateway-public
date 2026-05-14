@@ -25,6 +25,7 @@ _PROJECT_ROOT = Path(__file__).resolve().parents[3]
 _MCP_SERVERS_DIR = _PROJECT_ROOT / "src" / "claude_agent" / "mcp_servers"
 _SENDER_SCRIPT = str(_MCP_SERVERS_DIR / "telegram_sender.py")
 _DISPATCH_SCRIPT = str(_MCP_SERVERS_DIR / "agent_dispatch.py")
+_TASKS_SCRIPT = str(_MCP_SERVERS_DIR / "task_queue.py")
 
 # Extra user-defined servers (add your own here)
 _REGISTRY: dict[str, dict] = {
@@ -52,6 +53,11 @@ def build_mcp_servers(
     ``http://127.0.0.1:9090/internal/dispatch`` inside the MCP subprocess if
     not provided here.
 
+    The ``task_queue`` server (read-only window into ``data/gateway.db``)
+    reuses ``dispatch_token`` as ``TASKS_TOKEN`` — both endpoints live on
+    the same localhost aiohttp app and the shared secret avoids wiring a
+    second config knob.
+
     Returns None when there are no valid entries — Claude SDK treats
     ``mcp_servers=None`` as "no extra servers".
     """
@@ -69,6 +75,18 @@ def build_mcp_servers(
     if dispatch_token:
         dispatch_env["DISPATCH_TOKEN"] = dispatch_token
 
+    # /internal/tasks lives on the same aiohttp app as /internal/dispatch,
+    # so we derive the tasks URL from the dispatch URL when the caller
+    # passed one. Falling back to the default localhost port matches the
+    # in-process default in api/server.py.
+    if dispatch_url:
+        tasks_url = dispatch_url.replace("/internal/dispatch", "/internal/tasks")
+    else:
+        tasks_url = "http://127.0.0.1:9090/internal/tasks"
+    tasks_env = {"TASKS_URL": tasks_url}
+    if dispatch_token:
+        tasks_env["TASKS_TOKEN"] = dispatch_token
+
     registry: dict[str, dict] = {
         "telegram_sender": {
             "command": sys.executable,   # same Python interpreter as gateway
@@ -79,6 +97,11 @@ def build_mcp_servers(
             "command": sys.executable,
             "args": [_DISPATCH_SCRIPT],
             "env": dispatch_env,
+        },
+        "task_queue": {
+            "command": sys.executable,
+            "args": [_TASKS_SCRIPT],
+            "env": tasks_env,
         },
         **_REGISTRY,
     }

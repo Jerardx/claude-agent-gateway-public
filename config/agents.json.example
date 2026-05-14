@@ -54,7 +54,7 @@
       "_doc_open_groups": "Подмножество allowlist_group_ids — группы, в которых бот отвечает ВСЕМ участникам (без проверки user_id-allowlist). Используй для публичных чатов где невозможно перечислить всех. В таких группах автоматически форсируется требование @-mention — иначе бот спамил бы на каждое сообщение. Пустой массив (дефолт) = в группах работает только для allowlisted-пользователей.",
       "open_group_ids": [],
 
-      "_doc_mcp": "MCP-серверы для агента. Встроенные: telegram_sender (отправка файлов), agent_dispatch (передача задач другим агентам через `dispatch_to_agent`). agent_dispatch требует gateway.webhook_enabled=true. Свои серверы — через src/claude_agent/tools/mcp_setup.py",
+      "_doc_mcp": "MCP-серверы для агента. Встроенные: telegram_sender (отправка файлов), agent_dispatch (передача задач другим агентам через `dispatch_to_agent`), task_queue (read-only доступ к очереди задач — get_tasks/get_task/tasks_summary, полезно оркестратору вроде cartman_cto). agent_dispatch и task_queue требуют gateway.webhook_enabled=true. Свои серверы — через src/claude_agent/tools/mcp_setup.py",
       "mcp_servers": ["telegram_sender", "agent_dispatch"],
 
       "_doc_permission": "Политика разрешений: 'acceptEdits' — авто-Edit/Write, остальное по запросу. 'bypassPermissions' — без подтверждений.",

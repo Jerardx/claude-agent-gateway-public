@@ -14,7 +14,13 @@ from __future__ import annotations
 from aiohttp import web
 
 from claude_agent.api.auth import telegram_auth_middleware
-from claude_agent.api.routes import agents, dispatch, health, tasks as tasks_routes
+from claude_agent.api.routes import (
+    agents,
+    dispatch,
+    health,
+    internal_tasks,
+    tasks as tasks_routes,
+)
 from claude_agent.logging_setup import get_logger
 from claude_agent.settings import GatewaySection
 from claude_agent.tasks.service import TaskService
@@ -41,6 +47,10 @@ def build_app(
     dispatch.register(app)
     if task_service is not None:
         tasks_routes.register(app)
+        # /internal/tasks/* — same TaskService, but for MCP servers running
+        # as stdio subprocesses (no Mini App initData available to them).
+        # Skipped when the task subsystem is disabled entirely.
+        internal_tasks.register(app)
     agents.register(app)
 
     return app

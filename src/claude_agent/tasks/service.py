@@ -244,6 +244,8 @@ class TaskService:
         agent: str | None = None,
         status: TaskStatus | None = None,
         parent_task_id: int | None = None,
+        created_by: str | None = None,
+        since: datetime | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> list[Task]:
@@ -251,6 +253,8 @@ class TaskService:
             agent=agent,
             status=status,
             parent_task_id=parent_task_id,
+            created_by=created_by,
+            since=since,
             limit=limit,
             offset=offset,
         )
@@ -260,8 +264,28 @@ class TaskService:
         *,
         agent: str | None = None,
         status: TaskStatus | None = None,
+        created_by: str | None = None,
+        since: datetime | None = None,
     ) -> int:
-        return await self.store.count(agent=agent, status=status)
+        return await self.store.count(
+            agent=agent,
+            status=status,
+            created_by=created_by,
+            since=since,
+        )
+
+    async def summary_by_agent(
+        self,
+        *,
+        agent: str | None = None,
+        created_by: str | None = None,
+        since: datetime | None = None,
+    ) -> dict[str, dict[str, int]]:
+        """Per-agent status breakdown. Thin pass-through to the store —
+        the read is one GROUP BY query so we don't aggregate in Python."""
+        return await self.store.summary_by_agent(
+            agent=agent, created_by=created_by, since=since
+        )
 
     async def events_for(self, task_id: int) -> list[TaskEvent]:
         return await self.store.events_for(task_id)
