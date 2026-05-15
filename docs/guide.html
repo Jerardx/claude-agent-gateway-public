@@ -1505,6 +1505,113 @@ print(json.dumps(results[0], ensure_ascii=False, indent=2))</code></pre>
         </div>
       </div>
 
+      <h3 style="margin-top: 36px;">📦 Готовые скрипты для Wildberries</h3>
+      <p>В репозитории лежит модуль <code>src/claude_agent/integrations/wildberries.py</code> — read-only клиент к публичным JSON-эндпоинтам WB. Поверх него собраны три скрипта в <code>examples/wildberries/</code>, которые можно запускать как есть из консоли или ставить на cron. Никаких ключей, никакой авторизации — только публичные эндпоинты карточек.</p>
+
+      <div class="callout info" style="margin: 14px 0;">
+        Модуль использует <code>card.wb.ru/cards/v4/detail</code> для получения данных карточки (цена, рейтинг, остатки, поставщик). Для текстового поиска подключается Playwright, потому что <code>search.wb.ru/v9</code> для популярных запросов возвращает только preset-роутинг без самих товаров.
+      </div>
+
+      <div style="display: grid; gap: 16px; margin-top: 18px;">
+
+        <!-- Script 1: monitor_price.py -->
+        <div style="background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;">
+          <div style="background: var(--bg3); padding: 12px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px;">
+            <span style="font-size: 18px;">🔎</span>
+            <div>
+              <div style="font-size: 14px; font-weight: 700; color: var(--text-head);"><code>monitor_price.py</code> — снимок цены и остатков</div>
+              <div style="font-size: 12px; color: var(--text-muted);">Однократный опрос или режим наблюдения (печатает только при изменениях)</div>
+            </div>
+          </div>
+          <div style="padding: 16px 18px;">
+            <div class="code-block-wrap">
+              <pre><code># Один артикул, разовый замер
+python examples/wildberries/monitor_price.py 220745754
+# → [16:06:23] nm= 220745754  616.00₽ (basic 1355.00₽, -54.5%) stock=  52 (1 wh)  Хлорофилл жидкий…
+
+# Несколько артикулов
+python examples/wildberries/monitor_price.py 220745754 305466884 100200300
+
+# Режим наблюдения — каждые 5 минут, выводит только при изменении цены/остатков
+python examples/wildberries/monitor_price.py 220745754 --watch 300
+
+# JSON-вывод для пайпа в jq / другой обработки
+python examples/wildberries/monitor_price.py 220745754 --json</code></pre>
+              <button class="code-copy-btn" onclick="copyCode(this)">Копировать</button>
+            </div>
+            <div style="font-size: 12.5px; color: var(--text-muted); margin-top: 10px;">
+              Возвращает: цена со скидкой / базовая, процент дискаунта, суммарный остаток, число складов, рейтинг, ссылка. <code>--watch N</code> вешает поллинг в фоне — удобно когда сидишь и хочешь увидеть момент скидки.
+            </div>
+          </div>
+        </div>
+
+        <!-- Script 2: search_to_csv.py -->
+        <div style="background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;">
+          <div style="background: var(--bg3); padding: 12px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px;">
+            <span style="font-size: 18px;">📊</span>
+            <div>
+              <div style="font-size: 14px; font-weight: 700; color: var(--text-head);"><code>search_to_csv.py</code> — выгрузка результатов поиска в CSV</div>
+              <div style="font-size: 12px; color: var(--text-muted);">Через Playwright достаёт артикулы из выдачи, потом bulk-запрос за деталями</div>
+            </div>
+          </div>
+          <div style="padding: 16px 18px;">
+            <div class="code-block-wrap">
+              <pre><code># Поиск, до 30 товаров, файл рядом
+python examples/wildberries/search_to_csv.py "чайник электрический"
+# → wb_чайник_электрический.csv
+
+# 50 товаров, своё имя файла, сортировка по цене
+python examples/wildberries/search_to_csv.py "samsung tv 55" \
+    --max 50 --out tv.csv --sort-by price_sale_rub
+
+# Открыть браузер видимым (для отладки — иногда срабатывает капча)
+python examples/wildberries/search_to_csv.py "iphone 15" --no-headless</code></pre>
+              <button class="code-copy-btn" onclick="copyCode(this)">Копировать</button>
+            </div>
+            <div style="font-size: 12.5px; color: var(--text-muted); margin-top: 10px;">
+              CSV-колонки: <code>id, name, brand, supplier, supplier_rating, review_rating, feedbacks, price_basic_rub, price_sale_rub, discount_pct, total_quantity, warehouses_count, url</code>. Кодировка UTF-8 с BOM — Excel открывает корректно без шаманства.
+            </div>
+          </div>
+        </div>
+
+        <!-- Script 3: price_history.py -->
+        <div style="background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;">
+          <div style="background: var(--bg3); padding: 12px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px;">
+            <span style="font-size: 18px;">📈</span>
+            <div>
+              <div style="font-size: 14px; font-weight: 700; color: var(--text-head);"><code>price_history.py</code> — история цен в SQLite + алёрты</div>
+              <div style="font-size: 12px; color: var(--text-muted);">Для cron — пишет снимки в БД, рапортует на падение цены / уход в out-of-stock</div>
+            </div>
+          </div>
+          <div style="padding: 16px 18px;">
+            <div class="code-block-wrap">
+              <pre><code># Записать снимок (один или несколько артикулов)
+python examples/wildberries/price_history.py 220745754 305466884
+
+# Кастомная БД и порог алёрта 5%
+python examples/wildberries/price_history.py 220745754 \
+    --db data/wb_history.sqlite --alert-pct 5
+
+# Посмотреть всю историю одного артикула
+python examples/wildberries/price_history.py --show 220745754
+
+# Cron: каждые 4 часа, на падение >= 3% — пишет в лог
+0 */4 * * * cd /opt/claude-agent && python examples/wildberries/price_history.py \
+    220745754 305466884 --db data/wb_history.sqlite --alert-pct 3 >> /var/log/wb.log 2>&amp;1</code></pre>
+              <button class="code-copy-btn" onclick="copyCode(this)">Копировать</button>
+            </div>
+            <div style="font-size: 12.5px; color: var(--text-muted); margin-top: 10px;">
+              Exit codes для cron: <code>0</code> — снимок записан, всё ровно; <code>1</code> — артикул не найден; <code>2</code> — сработал алёрт (цена упала ≥ порога или товар ушёл/вернулся в наличие). Удобно навешать на <code>MAILTO=</code> в кронтабе или связать с DevOps-агентом для пересылки в Telegram.
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="callout warn" style="margin-top: 20px;">
+        <strong>Что под капотом:</strong> все три скрипта импортируют <code>WildberriesClient</code> из <code>claude_agent.integrations.wildberries</code>. Если структура внутренних API WB поменяется — правится один файл, скрипты остаются как есть. Полная документация по самому клиенту — в docstring модуля (<code>python -m claude_agent.integrations.wildberries</code> покажет краткое описание).
+      </div>
+
       <div class="callout info" style="margin-top: 24px;">
         <strong>Как начать:</strong> Напишите Оркестратору описание задачи — он определит какие агенты подключить и выстроит пайплайн. Большинство кейсов реализуются комбинацией Исследователь (данные) + Копирайтер (текст) + DevOps-агент (деплой автоматизации).
       </div>
