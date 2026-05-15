@@ -1,9 +1,14 @@
 """Fal.ai integration — generate Wildberries product card images via GPT Image 2.
 
-This module wraps the ``fal-ai/gpt-image-2`` endpoint with the fixed knobs we
-want for WB product cards: vertical 3:4 aspect (768×1024), ``quality=low``
-(cheap iteration tier), and a single reference image (the product photo the
-operator sent) passed via ``image_url``.
+This module wraps the ``openai/gpt-image-2/edit`` endpoint (OpenAI's GPT
+Image 2 edit pipeline, hosted on fal.ai) with the fixed knobs we want for
+WB product cards: vertical 3:4 aspect (768×1024), ``quality=low`` (cheap
+iteration tier), and a single reference image (the product photo the
+operator sent) passed via ``image_urls`` as a one-element list.
+
+The edit pipeline is specifically what we want for WB cards: it
+preserves the product's label/text/details exactly and only restyles
+the surrounding context (background, lighting, composition).
 
 Authentication
 --------------
@@ -65,11 +70,12 @@ __all__ = [
 
 # ── Fixed parameters per the operator's spec ──────────────────────────────
 
-# Single endpoint handles both text-to-image and image-to-image based on
-# whether ``image_url`` is present in the arguments. Verified working
-# with the un-suffixed model id; the ``/image-to-image`` variant returned
-# a routing error in practice.
-MODEL_ID = "fal-ai/gpt-image-2"
+# Edit endpoint: takes one or more reference images via ``image_urls`` and
+# preserves their content (labels, text, product details) while restyling
+# the surrounding context per ``prompt``. Verified working in practice —
+# the bare ``fal-ai/gpt-image-2`` text-to-image variant doesn't preserve
+# the label, which is what WB cards need.
+MODEL_ID = "openai/gpt-image-2/edit"
 
 # Vertical 3:4 — closest fal preset to WB's required 3:4 / 900×1200 grid.
 # 768×1024 is the standard portrait_4_3 preset (same aspect, 16-multiple).
@@ -158,13 +164,12 @@ def generate_product_image(
     Notes
     -----
     Fixed parameters baked in (matching the operator's spec for WB cards):
-        * model: ``fal-ai/gpt-image-2``
+        * model: ``openai/gpt-image-2/edit``
         * quality: ``low``
         * image_size: ``portrait_4_3`` (768×1024, vertical 3:4)
-        * image_url: <uploaded reference> (single string, not array)
+        * image_urls: ``[<uploaded reference>]`` (one-element list)
         * num_images: 1
-
-    The model returns PNG by default, so we don't pass ``output_format``.
+        * output_format: ``png``
     """
     _ensure_credentials()
 
@@ -196,10 +201,11 @@ def generate_product_image(
             MODEL_ID,
             arguments={
                 "prompt": prompt,
-                "image_url": image_url,
+                "image_urls": [image_url],
                 "image_size": IMAGE_SIZE,
                 "quality": QUALITY,
                 "num_images": 1,
+                "output_format": "png",
             },
             with_logs=False,
             on_queue_update=_queue_cb,
