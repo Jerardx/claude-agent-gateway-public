@@ -1120,6 +1120,114 @@ dispatch_to_agent(
 
       </div>
 
+      <h3>MCP-коннекторы через Claude Desktop</h3>
+      <p>Агенты автоматически получают доступ к MCP-серверам, настроенным в <strong>Claude Desktop</strong> на том же компьютере. Это означает: достаточно один раз подключить сервис в Desktop — и все агенты gateway начнут его использовать без дополнительной настройки.</p>
+
+      <div class="callout info">
+        <strong>Как это работает:</strong> Claude Desktop настраивает MCP-серверы локально (Google, Notion, Vercel и др.). Gateway использует тот же Claude Code SDK — и автоматически наследует все подключённые MCP-серверы. Агент получает инструменты так же, как и Desktop-сессия.
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin: 16px 0;">
+
+        <div style="background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; transition: border-color var(--transition);" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+            <span style="font-size: 22px;">📅</span>
+            <div>
+              <div style="font-size: 13.5px; font-weight: 700; color: var(--text-head);">Google Calendar</div>
+              <div style="font-size: 11.5px; color: var(--text-muted); font-family: 'SF Mono',Menlo,Consolas,monospace;">mcp__claude_ai_Google_Calendar</div>
+            </div>
+          </div>
+          <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">Создание, редактирование, просмотр событий. Баттерс планирует встречи, ставит напоминания — всё командой в Telegram.</div>
+          <div style="font-size: 12.5px; color: var(--text);">
+            <div style="margin-bottom: 4px;">· Создать событие с участниками и временем</div>
+            <div style="margin-bottom: 4px;">· Посмотреть расписание на день/неделю</div>
+            <div>· Перенести или отменить встречу</div>
+          </div>
+        </div>
+
+        <div style="background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; transition: border-color var(--transition);" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+            <span style="font-size: 22px;">📧</span>
+            <div>
+              <div style="font-size: 13.5px; font-weight: 700; color: var(--text-head);">Gmail</div>
+              <div style="font-size: 11.5px; color: var(--text-muted); font-family: 'SF Mono',Menlo,Consolas,monospace;">mcp__claude_ai_Gmail</div>
+            </div>
+          </div>
+          <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">Чтение, поиск и отправка писем. Аутентификация через OAuth 2.0 — один раз в Desktop, далее работает везде.</div>
+          <div style="font-size: 12.5px; color: var(--text);">
+            <div style="margin-bottom: 4px;">· Найти письмо по теме или отправителю</div>
+            <div style="margin-bottom: 4px;">· Отправить письмо с текстом из Telegram</div>
+            <div>· Сводка входящих за день</div>
+          </div>
+        </div>
+
+        <div style="background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; transition: border-color var(--transition);" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+            <span style="font-size: 22px;">🗂️</span>
+            <div>
+              <div style="font-size: 13.5px; font-weight: 700; color: var(--text-head);">Google Drive</div>
+              <div style="font-size: 11.5px; color: var(--text-muted); font-family: 'SF Mono',Menlo,Consolas,monospace;">mcp__claude_ai_Google_Drive</div>
+            </div>
+          </div>
+          <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">Доступ к файлам и папкам на Диске. Агент читает документы, таблицы, презентации — и работает с их содержимым.</div>
+          <div style="font-size: 12.5px; color: var(--text);">
+            <div style="margin-bottom: 4px;">· Найти и прочитать нужный файл</div>
+            <div style="margin-bottom: 4px;">· Загрузить файл из inbox на Диск</div>
+            <div>· Поиск по содержимому документов</div>
+          </div>
+        </div>
+
+        <div style="background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; transition: border-color var(--transition);" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+            <span style="font-size: 22px;">📝</span>
+            <div>
+              <div style="font-size: 13.5px; font-weight: 700; color: var(--text-head);">Notion</div>
+              <div style="font-size: 11.5px; color: var(--text-muted); font-family: 'SF Mono',Menlo,Consolas,monospace;">mcp__claude_ai_Notion</div>
+            </div>
+          </div>
+          <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">Полный CRUD: страницы, базы данных, комментарии, поиск. Идеален для базы знаний команды и трекинга задач.</div>
+          <div style="font-size: 12.5px; color: var(--text);">
+            <div style="margin-bottom: 4px;">· Создать страницу / запись в БД</div>
+            <div style="margin-bottom: 4px;">· Обновить статус задачи</div>
+            <div>· Найти и прочитать документ</div>
+          </div>
+        </div>
+
+        <div style="background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; transition: border-color var(--transition);" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+            <span style="font-size: 22px;">▲</span>
+            <div>
+              <div style="font-size: 13.5px; font-weight: 700; color: var(--text-head);">Vercel</div>
+              <div style="font-size: 11.5px; color: var(--text-muted); font-family: 'SF Mono',Menlo,Consolas,monospace;">mcp__claude_ai_Vercel</div>
+            </div>
+          </div>
+          <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">Деплой проектов, просмотр логов и статуса деплоев, управление доменами. Кенни деплоит одной командой из Telegram.</div>
+          <div style="font-size: 12.5px; color: var(--text);">
+            <div style="margin-bottom: 4px;">· Задеплоить проект</div>
+            <div style="margin-bottom: 4px;">· Посмотреть build-логи</div>
+            <div>· Проверить статус деплоя</div>
+          </div>
+        </div>
+
+        <div style="background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; border-style: dashed; transition: border-color var(--transition);" onmouseover="this.style.borderColor='var(--purple)'" onmouseout="this.style.borderColor='var(--border)'">
+          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+            <span style="font-size: 22px;">🔌</span>
+            <div>
+              <div style="font-size: 13.5px; font-weight: 700; color: var(--text-head);">Любой MCP-сервер</div>
+              <div style="font-size: 11.5px; color: var(--purple); font-family: 'SF Mono',Menlo,Consolas,monospace;">+ подключить свой</div>
+            </div>
+          </div>
+          <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">Добавьте любой MCP-сервер в Claude Desktop — и он автоматически станет доступен агентам: CRM, базы данных, маркетплейсы, кастомные API.</div>
+          <div style="font-size: 12px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; font-family: 'SF Mono',Menlo,Consolas,monospace; color: var(--text-muted);">
+            <span style="color: var(--text-muted)">// ~/.claude/claude_desktop_config.json</span><br>
+            <span style="color: var(--accent)">"mcpServers"</span>: {<br>
+            &nbsp;&nbsp;<span style="color: var(--green)">"my_api"</span>: { <span style="color: var(--text-muted)">"command": "npx my-mcp-server"</span> }<br>
+            }
+          </div>
+        </div>
+
+      </div>
+
       <h3>Когда использовать браузер vs WebFetch</h3>
       <table class="tbl">
         <thead><tr><th>Ситуация</th><th>Инструмент</th></tr></thead>
