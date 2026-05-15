@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
@@ -402,7 +402,7 @@
           </div>
           <div class="cmd-body">
             <div class="cmd-detail">Показывает текущее состояние агента: активна ли сессия, сколько токенов использовано, версия модели. Полезно после перезапуска gateway для проверки что агент отвечает.</div>
-            <div class="cmd-example"><strong>/status</strong> → «Кайл на связи. Сессия активна. Модель: claude-sonnet-4-6»</div>
+            <div class="cmd-example"><strong>/status</strong> → «Исследователь на связи. Сессия активна. Модель: claude-sonnet-4-6»</div>
           </div>
         </div>
 
@@ -465,8 +465,8 @@
             <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
           </div>
           <div class="cmd-body">
-            <div class="cmd-detail">Показывает текущую очередь задач по всем агентам (доступно для Картмана через <code>task_queue</code> MCP). Видно сколько задач в ожидании, выполняются, завершены или упали с ошибкой. Помогает не дублировать делегирование.</div>
-            <div class="cmd-example"><strong>/tasks</strong> → «kenny_devops: 1 in_progress / kyle_research: 0 pending / stan_copy: 2 done»</div>
+            <div class="cmd-detail">Показывает текущую очередь задач по всем агентам (доступно для Оркестратора через <code>task_queue</code> MCP). Видно сколько задач в ожидании, выполняются, завершены или упали с ошибкой. Помогает не дублировать делегирование.</div>
+            <div class="cmd-example"><strong>/tasks</strong> → «devops_agent: 1 in_progress / researcher: 0 pending / copywriter: 2 done»</div>
           </div>
         </div>
 
@@ -476,12 +476,12 @@
       <p>В форум-группе можно тегнуть любого агента через <code>@username_bot</code>. Если в группе несколько ботов:</p>
       <ul>
         <li>Агент с <code>group_require_mention: true</code> отвечает <strong>только когда его тегнули</strong>.</li>
-        <li>Агент с <code>group_require_mention: false</code> (Картман) отвечает на все сообщения, <strong>но молчит</strong> когда тегнут другой бот.</li>
+        <li>Агент с <code>group_require_mention: false</code> (Оркестратор) отвечает на все сообщения, <strong>но молчит</strong> когда тегнут другой бот.</li>
         <li>Для форум-группы: сообщения в конкретном топике (thread) получают только боты, у которых разрешён этот чат.</li>
       </ul>
 
       <h3>Inline-пикер агентов</h3>
-      <p>Начните сообщение с <code>@</code> чтобы вызвать пикер и выбрать агента напрямую. Например, <code>@kyle_research_bot найди...</code> — задача пойдёт сразу Кайлу, минуя Картмана.</p>
+      <p>Начните сообщение с <code>@</code> чтобы вызвать пикер и выбрать агента напрямую. Например, <code>@researcher_bot найди...</code> — задача пойдёт сразу Исследовательу, минуя Оркестратора.</p>
 
       <div class="callout">
         <strong>Совет:</strong> Используйте тегирование конкретного агента для срочных задач — так вы обходите очередь оркестратора и получаете ответ быстрее.
@@ -493,7 +493,7 @@
     <!-- ═══════════════════════════════════════════════════════════ -->
     <section class="section" id="agents">
       <h2>Агенты команды</h2>
-      <p>Система построена вокруг <strong>главного оркестратора</strong> (Картман) и пяти специализированных агентов. Каждый агент — отдельный Telegram-бот со своим workspace и профилем задач.</p>
+      <p>Система построена вокруг <strong>главного оркестратора</strong> (Оркестратор) и пяти специализированных агентов. Каждый агент — отдельный Telegram-бот со своим workspace и профилем задач.</p>
 
       <div class="agent-grid">
 
@@ -501,8 +501,8 @@
           <div class="agent-card-header">
             <div class="agent-avatar" style="background: var(--accent-dim);">🎭</div>
             <div>
-              <div class="agent-name">Картман [CTO]</div>
-              <div class="agent-username">@cartman_cto_bot</div>
+              <div class="agent-name">Оркестратор [CTO]</div>
+              <div class="agent-username">@orchestrator_bot</div>
             </div>
           </div>
           <div class="agent-desc">Главный оркестратор. Принимает задачи от оператора, определяет кому делегировать, координирует команду. Отвечает на все сообщения в группе (не требует @тега). Самостоятельно решает стратегию, архитектуру и код.</div>
@@ -518,8 +518,8 @@
           <div class="agent-card-header">
             <div class="agent-avatar" style="background: var(--green-dim);">🔍</div>
             <div>
-              <div class="agent-name">Кайл [Researcher]</div>
-              <div class="agent-username">@kyle_research_bot</div>
+              <div class="agent-name">Исследователь [Researcher]</div>
+              <div class="agent-username">@researcher_bot</div>
             </div>
           </div>
           <div class="agent-desc">Исследователь. Веб-ресёрч, YouTube-саммари, Instagram-разборы, анализ рынка и конкурентов, сравнение вариантов. Работает через субагентов: research_agent, instagram_agent, analysis_agent.</div>
@@ -535,8 +535,8 @@
           <div class="agent-card-header">
             <div class="agent-avatar" style="background: var(--yellow-dim);">🔧</div>
             <div>
-              <div class="agent-name">Кенни [DevOps]</div>
-              <div class="agent-username">@kenny_devops_bot</div>
+              <div class="agent-name">DevOps-агент [DevOps]</div>
+              <div class="agent-username">@devops_agent_bot</div>
             </div>
           </div>
           <div class="agent-desc">DevOps-инженер. Деплой (Vercel, VPS, Docker), CI/CD, серверная инфраструктура, nginx, SSL, git commit/push, bash-скрипты. Все команды и конфиги — в code-блоках.</div>
@@ -552,11 +552,11 @@
           <div class="agent-card-header">
             <div class="agent-avatar" style="background: var(--purple-dim);">✍️</div>
             <div>
-              <div class="agent-name">Стэн [Copywriter]</div>
-              <div class="agent-username">@stan_copy_bot</div>
+              <div class="agent-name">Копирайтер [Copywriter]</div>
+              <div class="agent-username">@copywriter_bot</div>
             </div>
           </div>
-          <div class="agent-desc">Копирайтер. Статьи, описания, посты, captions, тексты для карточек товаров, лендингов и любого контента. Работает в связке с Кайлом: сначала ресёрч — потом текст.</div>
+          <div class="agent-desc">Копирайтер. Статьи, описания, посты, captions, тексты для карточек товаров, лендингов и любого контента. Работает в связке с Исследовательом: сначала ресёрч — потом текст.</div>
           <div class="agent-tags">
             <span class="agent-tag">Тексты</span>
             <span class="agent-tag">Статьи</span>
@@ -569,8 +569,8 @@
           <div class="agent-card-header">
             <div class="agent-avatar" style="background: var(--red-dim);">📱</div>
             <div>
-              <div class="agent-name">Рэнди [SMM]</div>
-              <div class="agent-username">@randy_smm_bot</div>
+              <div class="agent-name">SMM-агент [SMM]</div>
+              <div class="agent-username">@smm_agent_bot</div>
             </div>
           </div>
           <div class="agent-desc">SMM-менеджер. Контент-план, посты для соцсетей, оформление, публикация. Знает форматы и тренды Instagram, Telegram, VK.</div>
@@ -585,8 +585,8 @@
           <div class="agent-card-header">
             <div class="agent-avatar" style="background: var(--green-dim);">🧸</div>
             <div>
-              <div class="agent-name">Баттерс [Personal]</div>
-              <div class="agent-username">@butters_pa_bot</div>
+              <div class="agent-name">Личный ассистент [Personal]</div>
+              <div class="agent-username">@personal_assistant_bot</div>
             </div>
           </div>
           <div class="agent-desc">Личный ассистент. Напоминания, личная организация, планирование, задачи не относящиеся к бизнесу. Используется в личных чатах.</div>
@@ -603,12 +603,12 @@
       <table class="tbl">
         <thead><tr><th>Агент</th><th>Модель</th><th>Timeout</th></tr></thead>
         <tbody>
-          <tr><td>cartman_cto</td><td><code>claude-sonnet-4-6</code></td><td>300 с</td></tr>
-          <tr><td>butters_pa</td><td><code>claude-sonnet-4-6</code></td><td>300 с</td></tr>
-          <tr><td>kenny_devops</td><td><code class="badge-purple" style="border: none; background: var(--purple-dim); color: var(--purple)">claude-opus-4-7</code></td><td>300 с</td></tr>
-          <tr><td>randy_smm</td><td><code>claude-sonnet-4-6</code></td><td>300 с</td></tr>
-          <tr><td>kyle_research</td><td><code>claude-sonnet-4-6</code></td><td>300 с</td></tr>
-          <tr><td>stan_copy</td><td><code>claude-sonnet-4-6</code></td><td>300 с</td></tr>
+          <tr><td>orchestrator</td><td><code>claude-sonnet-4-6</code></td><td>300 с</td></tr>
+          <tr><td>personal_assistant</td><td><code>claude-sonnet-4-6</code></td><td>300 с</td></tr>
+          <tr><td>devops_agent</td><td><code class="badge-purple" style="border: none; background: var(--purple-dim); color: var(--purple)">claude-opus-4-7</code></td><td>300 с</td></tr>
+          <tr><td>smm_agent</td><td><code>claude-sonnet-4-6</code></td><td>300 с</td></tr>
+          <tr><td>researcher</td><td><code>claude-sonnet-4-6</code></td><td>300 с</td></tr>
+          <tr><td>copywriter</td><td><code>claude-sonnet-4-6</code></td><td>300 с</td></tr>
         </tbody>
       </table>
     </section>
@@ -624,15 +624,15 @@
         <div>
           <span class="node">Оператор</span>
           <span class="arrow">→</span>
-          <span class="node main-node">Картман [CTO]</span>
+          <span class="node main-node">Оркестратор [CTO]</span>
         </div>
         <div style="font-size: 20px; line-height: 1.4;">↙ &nbsp;&nbsp; ↓ &nbsp;&nbsp; ↘</div>
         <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
-          <span class="node">Кайл</span>
-          <span class="node">Кенни</span>
-          <span class="node">Стэн</span>
-          <span class="node">Рэнди</span>
-          <span class="node">Баттерс</span>
+          <span class="node">Исследователь</span>
+          <span class="node">DevOps-агент</span>
+          <span class="node">Копирайтер</span>
+          <span class="node">SMM-агент</span>
+          <span class="node">Личный ассистент</span>
         </div>
         <div style="font-size: 12px; margin-top: 12px; color: var(--text-muted)">↓ каждый отвечает оператору напрямую в топик</div>
       </div>
@@ -641,12 +641,12 @@
       <ul>
         <li>Делегируй когда задача явно в зоне агента. Не дроби простые задачи.</li>
         <li>Параллельное делегирование: несколько независимых задач → нескольким агентам сразу.</li>
-        <li>Смешанная задача (ресёрч + текст) → сначала <code>kyle_research</code>, потом <code>stan_copy</code> с результатом.</li>
+        <li>Смешанная задача (ресёрч + текст) → сначала <code>researcher</code>, потом <code>copywriter</code> с результатом.</li>
         <li><strong>Не диспатчи</strong> результат обратно оркестратору «для информации» — лишний шум.</li>
       </ul>
 
       <h3>Мониторинг задач (task_queue)</h3>
-      <p>Картман имеет доступ к MCP <code>task_queue</code> с тремя методами:</p>
+      <p>Оркестратор имеет доступ к MCP <code>task_queue</code> с тремя методами:</p>
       <table class="tbl">
         <thead><tr><th>Метод</th><th>Описание</th></tr></thead>
         <tbody>
@@ -716,14 +716,14 @@
       <p>Команда <code>/tasks</code> (алиас <code>/задачи</code>) показывает текущее состояние очередей всех агентов:</p>
       <div class="cmd-example" style="margin: 12px 0;">
         <strong>/tasks</strong><br>
-        <span style="color: var(--green);">cartman_cto</span>  · 0 pending · 1 in_progress · 12 done<br>
-        <span style="color: var(--accent);">kyle_research</span> · 1 pending · 0 in_progress · 8 done<br>
-        <span style="color: var(--yellow);">kenny_devops</span>  · 0 pending · 0 in_progress · 5 done · 1 failed<br>
-        <span style="color: var(--text-muted);">stan_copy</span>     · 2 pending · 0 in_progress · 6 done
+        <span style="color: var(--green);">orchestrator</span>  · 0 pending · 1 in_progress · 12 done<br>
+        <span style="color: var(--accent);">researcher</span> · 1 pending · 0 in_progress · 8 done<br>
+        <span style="color: var(--yellow);">devops_agent</span>  · 0 pending · 0 in_progress · 5 done · 1 failed<br>
+        <span style="color: var(--text-muted);">copywriter</span>     · 2 pending · 0 in_progress · 6 done
       </div>
 
       <h3>MCP task_queue — инструменты оркестратора</h3>
-      <p>Картман имеет прямой доступ к MCP-серверу <code>task_queue</code>. Используется перед делегированием чтобы оценить загрузку агентов и не дублировать задачи.</p>
+      <p>Оркестратор имеет прямой доступ к MCP-серверу <code>task_queue</code>. Используется перед делегированием чтобы оценить загрузку агентов и не дублировать задачи.</p>
 
       <table class="tbl">
         <thead><tr><th>Метод</th><th>Параметры</th><th>Что возвращает</th></tr></thead>
@@ -747,18 +747,18 @@
       </table>
 
       <h3>Параллельное выполнение</h3>
-      <p>Картман может делегировать несколько <strong>независимых задач одновременно</strong> — каждая попадёт в очередь своего агента и выполнится параллельно. Все агенты ответят в одном топике по мере завершения.</p>
+      <p>Оркестратор может делегировать несколько <strong>независимых задач одновременно</strong> — каждая попадёт в очередь своего агента и выполнится параллельно. Все агенты ответят в одном топике по мере завершения.</p>
 
       <div class="info-grid">
         <div class="info-card">
           <div class="info-card-icon">⚡</div>
           <div class="info-card-title">Параллельный диспатч</div>
-          <div class="info-card-text">Картман вызывает <code>dispatch_to_agent</code> для Кайла и Кенни одновременно в одном сообщении — оба начинают работу сразу</div>
+          <div class="info-card-text">Оркестратор вызывает <code>dispatch_to_agent</code> для Исследовательа и DevOps-агент одновременно в одном сообщении — оба начинают работу сразу</div>
         </div>
         <div class="info-card">
           <div class="info-card-icon">🔗</div>
           <div class="info-card-title">Цепочка агентов</div>
-          <div class="info-card-text">Кайл делает ресёрч → передаёт результат Стэну → Стэн пишет текст. Последовательная передача эстафеты через dispatch</div>
+          <div class="info-card-text">Исследователь делает ресёрч → передаёт результат Копирайтеру → Копирайтер пишет текст. Последовательная передача эстафеты через dispatch</div>
         </div>
         <div class="info-card">
           <div class="info-card-icon">🔥</div>
@@ -772,19 +772,19 @@
         </div>
       </div>
 
-      <h3>Пример: параллельный запуск Кайла и Кенни</h3>
+      <h3>Пример: параллельный запуск Исследовательа и DevOps-агент</h3>
       <div class="code-block-wrap">
-        <pre><code># Картман диспатчит двум агентам одновременно:
+        <pre><code># Оркестратор диспатчит двум агентам одновременно:
 
 dispatch_to_agent(
-  agent  = "kyle_research",
+  agent  = "researcher",
   message= "Найди топ-5 конкурентов в нише ...",
   chat_id= -1003716085765,
   thread_id = 42
 )
 
 dispatch_to_agent(
-  agent  = "kenny_devops",
+  agent  = "devops_agent",
   message= "Задеплой обновлённый скрипт на VPS ...",
   chat_id= -1003716085765,
   thread_id = 42
@@ -809,7 +809,7 @@ dispatch_to_agent(
 
       <div class="file-tree">
         <span class="dir">workspaces/</span><br>
-        &nbsp;&nbsp;<span class="dir">cartman_cto/</span><br>
+        &nbsp;&nbsp;<span class="dir">orchestrator/</span><br>
         &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">CLAUDE.md</span> <span class="note">← инструкции агента (роль, команда, роутинг)</span><br>
         &nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">data/</span><br>
         &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">memory/</span><br>
@@ -818,8 +818,8 @@ dispatch_to_agent(
         &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">cold.md</span> <span class="note">← долгосрочный архив (summary)</span><br>
         &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">archive/</span> <span class="note">← детальные архивные записи</span><br>
         &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">inbox/</span> <span class="note">← файлы, прикреплённые оператором</span><br>
-        &nbsp;&nbsp;<span class="dir">kyle_research/</span><br>
-        &nbsp;&nbsp;<span class="dir">kenny_devops/</span><br>
+        &nbsp;&nbsp;<span class="dir">researcher/</span><br>
+        &nbsp;&nbsp;<span class="dir">devops_agent/</span><br>
         &nbsp;&nbsp;<span class="dir">… (по одному на каждого агента)</span>
       </div>
 
@@ -883,7 +883,7 @@ dispatch_to_agent(
         <li>
           <div class="step-content">
             <div class="step-title">Отправьте команду оркестратору</div>
-            <div class="step-desc">Напишите Картману: <code>/createbot имя_агента</code>. Например: <code>/createbot marketing_agent</code></div>
+            <div class="step-desc">Напишите Оркестратору: <code>/createbot имя_агента</code>. Например: <code>/createbot marketing_agent</code></div>
           </div>
         </li>
         <li>
@@ -1008,7 +1008,7 @@ dispatch_to_agent(
           <div class="int-icon">📅</div>
           <div class="int-info">
             <div class="int-name">Google Calendar</div>
-            <div class="int-desc">Создание, редактирование и просмотр событий. Подключается через OAuth MCP. Баттерс использует для личного планирования.</div>
+            <div class="int-desc">Создание, редактирование и просмотр событий. Подключается через OAuth MCP. Личный ассистент использует для личного планирования.</div>
           </div>
         </div>
 
@@ -1032,7 +1032,7 @@ dispatch_to_agent(
           <div class="int-icon">▲</div>
           <div class="int-info">
             <div class="int-name">Vercel</div>
-            <div class="int-desc">Деплой, мониторинг проектов, логи, домены. Кенни использует для выкатки фронтенда и Mini App.</div>
+            <div class="int-desc">Деплой, мониторинг проектов, логи, домены. DevOps-агент использует для выкатки фронтенда и Mini App.</div>
           </div>
         </div>
 
@@ -1040,7 +1040,7 @@ dispatch_to_agent(
           <div class="int-icon">📸</div>
           <div class="int-info">
             <div class="int-name">Instagram — HikerAPI</div>
-            <div class="int-desc" style="margin-bottom: 10px;">Полноценная работа с Instagram через HikerAPI без браузера — API отдаёт данные напрямую. Используется через субагент <code>instagram_agent</code> в рамках Кайла.</div>
+            <div class="int-desc" style="margin-bottom: 10px;">Полноценная работа с Instagram через HikerAPI без браузера — API отдаёт данные напрямую. Используется через субагент <code>instagram_agent</code> в рамках Исследовательа.</div>
             <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
               <span style="font-size:11.5px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border); color: var(--text-muted); background: var(--bg3);">Поиск рилсов по теме</span>
               <span style="font-size:11.5px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border); color: var(--text-muted); background: var(--bg3);">Разбор конкретного поста/Reel</span>
@@ -1057,8 +1057,8 @@ dispatch_to_agent(
                 <th style="text-align:left; padding: 4px 8px; color: var(--text-muted); font-weight: 600; font-size: 11px; text-transform: uppercase;">Описание</th>
               </tr></thead>
               <tbody>
-                <tr><td style="padding: 5px 8px; color: var(--accent); white-space: nowrap;">SMM-ресёрч</td><td style="padding: 5px 8px; color: var(--text-muted);">Рэнди находит топ рилсов в нише, анализирует хуки, структуру, вовлечённость — и строит контент-план на основе реальных данных.</td></tr>
-                <tr><td style="padding: 5px 8px; color: var(--accent); white-space: nowrap;">Анализ блогеров</td><td style="padding: 5px 8px; color: var(--text-muted);">Кайл проверяет профиль блогера: подписчики, ER, тематика, похожие аккаунты — для подбора под рекламную интеграцию.</td></tr>
+                <tr><td style="padding: 5px 8px; color: var(--accent); white-space: nowrap;">SMM-ресёрч</td><td style="padding: 5px 8px; color: var(--text-muted);">SMM-агент находит топ рилсов в нише, анализирует хуки, структуру, вовлечённость — и строит контент-план на основе реальных данных.</td></tr>
+                <tr><td style="padding: 5px 8px; color: var(--accent); white-space: nowrap;">Анализ блогеров</td><td style="padding: 5px 8px; color: var(--text-muted);">Исследователь проверяет профиль блогера: подписчики, ER, тематика, похожие аккаунты — для подбора под рекламную интеграцию.</td></tr>
                 <tr><td style="padding: 5px 8px; color: var(--accent); white-space: nowrap;">Разбор вирусного поста</td><td style="padding: 5px 8px; color: var(--text-muted);">Транскрибация Reel + анализ подписи, музыки, метрик — понять почему видео залетело и воспроизвести паттерн.</td></tr>
                 <tr><td style="padding: 5px 8px; color: var(--accent); white-space: nowrap;">Мониторинг конкурентов</td><td style="padding: 5px 8px; color: var(--text-muted);">Регулярный сбор новых постов конкурентов: что публикуют, с каким ER, какие темы набирают охват.</td></tr>
               </tbody>
@@ -1085,10 +1085,10 @@ dispatch_to_agent(
                 <th style="text-align:left; padding: 4px 8px; color: var(--text-muted); font-weight: 600; font-size: 11px; text-transform: uppercase;">Описание</th>
               </tr></thead>
               <tbody>
-                <tr><td style="padding: 5px 8px; color: var(--accent); white-space: nowrap;">YouTube-саммари</td><td style="padding: 5px 8px; color: var(--text-muted);">Кайл скачивает субтитры ролика, передаёт Claude — получаете краткое содержание, ключевые тезисы, цитаты за 1–2 минуты.</td></tr>
+                <tr><td style="padding: 5px 8px; color: var(--accent); white-space: nowrap;">YouTube-саммари</td><td style="padding: 5px 8px; color: var(--text-muted);">Исследователь скачивает субтитры ролика, передаёт Claude — получаете краткое содержание, ключевые тезисы, цитаты за 1–2 минуты.</td></tr>
                 <tr><td style="padding: 5px 8px; color: var(--accent); white-space: nowrap;">База знаний из канала</td><td style="padding: 5px 8px; color: var(--text-muted);">Скачивает субтитры всего канала или плейлиста → транскрипты в markdown → агент обучается на вашем контенте.</td></tr>
                 <tr><td style="padding: 5px 8px; color: var(--accent); white-space: nowrap;">Транскрибация зумов</td><td style="padding: 5px 8px; color: var(--text-muted);">Скачивает запись совещания, транскрибирует аудио через Whisper/ElevenLabs, формирует протокол с action items.</td></tr>
-                <tr><td style="padding: 5px 8px; color: var(--accent); white-space: nowrap;">Контент-идеи</td><td style="padding: 5px 8px; color: var(--text-muted);">Рэнди скачивает субтитры ролика конкурента → Стэн генерирует 10 идей для постов в своём стиле на основе темы.</td></tr>
+                <tr><td style="padding: 5px 8px; color: var(--accent); white-space: nowrap;">Контент-идеи</td><td style="padding: 5px 8px; color: var(--text-muted);">SMM-агент скачивает субтитры ролика конкурента → Копирайтер генерирует 10 идей для постов в своём стиле на основе темы.</td></tr>
               </tbody>
             </table>
             <div style="font-size: 12px; font-family: 'SF Mono',Menlo,Consolas,monospace; background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; color: var(--text-muted);">
@@ -1137,7 +1137,7 @@ dispatch_to_agent(
               <div style="font-size: 11.5px; color: var(--text-muted); font-family: 'SF Mono',Menlo,Consolas,monospace;">mcp__claude_ai_Google_Calendar</div>
             </div>
           </div>
-          <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">Создание, редактирование, просмотр событий. Баттерс планирует встречи, ставит напоминания — всё командой в Telegram.</div>
+          <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">Создание, редактирование, просмотр событий. Личный ассистент планирует встречи, ставит напоминания — всё командой в Telegram.</div>
           <div style="font-size: 12.5px; color: var(--text);">
             <div style="margin-bottom: 4px;">· Создать событие с участниками и временем</div>
             <div style="margin-bottom: 4px;">· Посмотреть расписание на день/неделю</div>
@@ -1201,7 +1201,7 @@ dispatch_to_agent(
               <div style="font-size: 11.5px; color: var(--text-muted); font-family: 'SF Mono',Menlo,Consolas,monospace;">mcp__claude_ai_Vercel</div>
             </div>
           </div>
-          <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">Деплой проектов, просмотр логов и статуса деплоев, управление доменами. Кенни деплоит одной командой из Telegram.</div>
+          <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">Деплой проектов, просмотр логов и статуса деплоев, управление доменами. DevOps-агент деплоит одной командой из Telegram.</div>
           <div style="font-size: 12.5px; color: var(--text);">
             <div style="margin-bottom: 4px;">· Задеплоить проект</div>
             <div style="margin-bottom: 4px;">· Посмотреть build-логи</div>
@@ -1257,28 +1257,28 @@ dispatch_to_agent(
           <div class="case-num">Кейс 01</div>
           <div class="case-title">Анализ кабинета WB / Ozon</div>
           <div class="case-what">Агент заходит в личный кабинет маркетплейса, выгружает ключевые метрики и формирует сводный отчёт. Заменяет аналитика за 100–120 тыс./мес.</div>
-          <div class="case-how"><strong>Реализация:</strong> Playwright-агент по расписанию логинится в кабинет, выгружает данные, кладёт в Google Sheets. Запускается Кенни через cron.</div>
+          <div class="case-how"><strong>Реализация:</strong> Playwright-агент по расписанию логинится в кабинет, выгружает данные, кладёт в Google Sheets. Запускается DevOps-агент через cron.</div>
         </div>
 
         <div class="case-card">
           <div class="case-num">Кейс 02</div>
           <div class="case-title">Сравнение карточек конкурентов</div>
           <div class="case-what">Парсинг и сравнение до 600 артикулов конкурентов (фото, описания, цены, воронки, отзывы). Результат — Excel-отчёт за несколько часов.</div>
-          <div class="case-how"><strong>Реализация:</strong> Кайл через Playwright парсит выдачу WB по категории. Стэн формирует структурированный сравнительный отчёт.</div>
+          <div class="case-how"><strong>Реализация:</strong> Исследователь через Playwright парсит выдачу WB по категории. Копирайтер формирует структурированный сравнительный отчёт.</div>
         </div>
 
         <div class="case-card">
           <div class="case-num">Кейс 03</div>
           <div class="case-title">Мониторинг отзывов и вопросов</div>
           <div class="case-what">Регулярный сбор отзывов и вопросов по своим товарам и товарам конкурентов. Выявление болей покупателей, рекомендации по доработке.</div>
-          <div class="case-how"><strong>Реализация:</strong> Кайл по расписанию парсит отзывы, складывает в базу знаний. Накапливает «бигдату» и строит выжимку инсайтов.</div>
+          <div class="case-how"><strong>Реализация:</strong> Исследователь по расписанию парсит отзывы, складывает в базу знаний. Накапливает «бигдату» и строит выжимку инсайтов.</div>
         </div>
 
         <div class="case-card">
           <div class="case-num">Кейс 04</div>
           <div class="case-title">Маркетинговое исследование ЦА</div>
           <div class="case-what">Полный анализ целевой аудитории: отзывы, форумы, конкуренты, портреты покупателей. Готовый маркетинговый брифинг по нише.</div>
-          <div class="case-how"><strong>Реализация:</strong> Кайл (research_agent) получает нишу, проводит веб-поиск + парсинг WB, возвращает структурированный отчёт по ЦА.</div>
+          <div class="case-how"><strong>Реализация:</strong> Исследователь (research_agent) получает нишу, проводит веб-поиск + парсинг WB, возвращает структурированный отчёт по ЦА.</div>
         </div>
 
         <div class="case-card">
@@ -1292,7 +1292,7 @@ dispatch_to_agent(
           <div class="case-num">Кейс 06</div>
           <div class="case-title">SEO-тексты для карточек</div>
           <div class="case-what">Генерация заголовков, описаний, буллетов, характеристик с учётом SEO-запросов WB/Ozon. Несколько вариантов под разные гипотезы.</div>
-          <div class="case-how"><strong>Реализация:</strong> Стэн получает артикул и ключевые смыслы, генерирует варианты карточки, кладёт в Google Sheets для выбора.</div>
+          <div class="case-how"><strong>Реализация:</strong> Копирайтер получает артикул и ключевые смыслы, генерирует варианты карточки, кладёт в Google Sheets для выбора.</div>
         </div>
 
         <div class="case-card">
@@ -1313,7 +1313,7 @@ dispatch_to_agent(
           <div class="case-num">Кейс 09</div>
           <div class="case-title">Еженедельные отчёты</div>
           <div class="case-what">Автоматический сбор ключевых метрик (продажи, остатки, позиции, ДДС) и отправка сводки перед планёркой каждую неделю.</div>
-          <div class="case-how"><strong>Реализация:</strong> Кенни настраивает cron-триггер. Кайл собирает данные. Картман формирует отчёт и отправляет в нужный топик.</div>
+          <div class="case-how"><strong>Реализация:</strong> DevOps-агент настраивает cron-триггер. Исследователь собирает данные. Оркестратор формирует отчёт и отправляет в нужный топик.</div>
         </div>
 
         <div class="case-card">
@@ -1341,35 +1341,35 @@ dispatch_to_agent(
           <div class="case-num">Кейс 13</div>
           <div class="case-title">Анализ сезонности новой ниши</div>
           <div class="case-what">По заданной нише — прогноз сезонности, анализ динамики рынка, рекомендации когда входить, а когда выводить товар.</div>
-          <div class="case-how"><strong>Реализация:</strong> Кайл через Wordstat, MPStats, Moneyplace (Playwright) строит сезонную модель и выдаёт тайминг входа.</div>
+          <div class="case-how"><strong>Реализация:</strong> Исследователь через Wordstat, MPStats, Moneyplace (Playwright) строит сезонную модель и выдаёт тайминг входа.</div>
         </div>
 
         <div class="case-card">
           <div class="case-num">Кейс 14</div>
           <div class="case-title">YouTube → контент-идеи</div>
           <div class="case-what">Скидываете YouTube-ссылку → бот транскрибирует, пишет анонс, генерирует идеи для постов. Всё за 5–10 минут.</div>
-          <div class="case-how"><strong>Реализация:</strong> Уже реализовано в ClaudeAgent! Кайл получает ссылку, скачивает субтитры через yt-dlp, делает саммари и идеи.</div>
+          <div class="case-how"><strong>Реализация:</strong> Уже реализовано в ClaudeAgent! Исследователь получает ссылку, скачивает субтитры через yt-dlp, делает саммари и идеи.</div>
         </div>
 
         <div class="case-card">
           <div class="case-num">Кейс 15</div>
           <div class="case-title">Анализ рабочих чатов</div>
           <div class="case-what">Выгрузка чата с клиентами → анализ болей и запросов → краткая выжимка актуальных проблем с цитатами.</div>
-          <div class="case-how"><strong>Реализация:</strong> Кайл получает экспорт чата (txt/json), кластеризует темы через LLM, выдаёт топ-болей по частоте.</div>
+          <div class="case-how"><strong>Реализация:</strong> Исследователь получает экспорт чата (txt/json), кластеризует темы через LLM, выдаёт топ-болей по частоте.</div>
         </div>
 
         <div class="case-card">
           <div class="case-num">Кейс 16</div>
           <div class="case-title">Поиск расхождений в финансах</div>
           <div class="case-what">Загружаете ДДС и PnL → агент находит расхождения и локализует ошибку за минуты (вместо часов работы финансиста).</div>
-          <div class="case-how"><strong>Реализация:</strong> Картман принимает Excel/CSV файлы из inbox, строит сравнительную модель, указывает конкретную строку с расхождением.</div>
+          <div class="case-how"><strong>Реализация:</strong> Оркестратор принимает Excel/CSV файлы из inbox, строит сравнительную модель, указывает конкретную строку с расхождением.</div>
         </div>
 
         <div class="case-card">
           <div class="case-num">Кейс 17</div>
           <div class="case-title">HR: скрининг резюме</div>
           <div class="case-what">Агент проверяет входящие резюме по критериям, ранжирует кандидатов. Параллельно — генерация текстов вакансий по голосовой диктовке.</div>
-          <div class="case-how"><strong>Реализация:</strong> Баттерс принимает PDF-резюме из inbox, проверяет по чеклисту. Голос → транскрипция → Стэн структурирует вакансию.</div>
+          <div class="case-how"><strong>Реализация:</strong> Личный ассистент принимает PDF-резюме из inbox, проверяет по чеклисту. Голос → транскрипция → Копирайтер структурирует вакансию.</div>
         </div>
 
         <div class="case-card">
@@ -1383,41 +1383,130 @@ dispatch_to_agent(
           <div class="case-num">Кейс 19</div>
           <div class="case-title">Генерация регламентов</div>
           <div class="case-what">Загружаете презентацию или голос → агент структурирует в регламент с дедлайнами, таблицами Ганта, чеклистами.</div>
-          <div class="case-how"><strong>Реализация:</strong> Кайл анализирует транскрипт/слайды. Стэн строит структурированный документ по шаблону + таблица Ганта в Google Sheets.</div>
+          <div class="case-how"><strong>Реализация:</strong> Исследователь анализирует транскрипт/слайды. Копирайтер строит структурированный документ по шаблону + таблица Ганта в Google Sheets.</div>
         </div>
 
         <div class="case-card">
           <div class="case-num">Кейс 20</div>
           <div class="case-title">Технический анализ продукта</div>
           <div class="case-what">Агент разбирается в технических деталях товара (лекала, конструкция, микросхемы) — помогает прийти к специалисту с готовыми вопросами.</div>
-          <div class="case-how"><strong>Реализация:</strong> Кайл получает описание задачи доработки товара, проводит технический поиск, выдаёт структурированные рекомендации.</div>
+          <div class="case-how"><strong>Реализация:</strong> Исследователь получает описание задачи доработки товара, проводит технический поиск, выдаёт структурированные рекомендации.</div>
         </div>
 
         <div class="case-card">
           <div class="case-num">Кейс 21</div>
           <div class="case-title">Кастомные инструменты (вайб-кодинг)</div>
           <div class="case-what">Собственные парсеры, репрайсеры, дашборды, боты — вместо покупки подписок. Пример: сервис сравнения 600 артикулов за один день.</div>
-          <div class="case-how"><strong>Реализация:</strong> Картман описывает ТЗ → пишет Python-скрипт → Кенни деплоит. Оператор описывает задачу голосом — получает готовый инструмент.</div>
+          <div class="case-how"><strong>Реализация:</strong> Оркестратор описывает ТЗ → пишет Python-скрипт → DevOps-агент деплоит. Оператор описывает задачу голосом — получает готовый инструмент.</div>
         </div>
 
         <div class="case-card">
           <div class="case-num">Кейс 22</div>
           <div class="case-title">Лендинг для найма</div>
           <div class="case-what">Страница найма с нестандартной воронкой отбора — быстро и дёшево, без HH.ru. Результаты формы автоматически скринятся агентом.</div>
-          <div class="case-how"><strong>Реализация:</strong> Картман генерирует HTML/CSS страницу с формой. Кенни деплоит. Баттерс скринит заявки по чеклисту.</div>
+          <div class="case-how"><strong>Реализация:</strong> Оркестратор генерирует HTML/CSS страницу с формой. DevOps-агент деплоит. Личный ассистент скринит заявки по чеклисту.</div>
         </div>
 
         <div class="case-card">
           <div class="case-num">Кейс 23</div>
           <div class="case-title">Обучение агента на вашем контенте</div>
           <div class="case-what">Загружаете весь YouTube-канал или курс → агент становится «экспертом по маркетплейсам» и даёт точечные советы по вашей методологии.</div>
-          <div class="case-how"><strong>Реализация:</strong> yt-dlp скачивает субтитры всего канала → транскрипты в базу знаний → Кайл использует её как контекст при ресёрче.</div>
+          <div class="case-how"><strong>Реализация:</strong> yt-dlp скачивает субтитры всего канала → транскрипты в базу знаний → Исследователь использует её как контекст при ресёрче.</div>
         </div>
 
       </div>
 
+      <h3 style="margin-top: 36px;">⚡ Продвинутый приём: внутреннее API маркетплейсов</h3>
+      <p>Официальное API WB и Ozon даёт ограниченный доступ к данным. Но внутреннее (неофициальное) API — то, что браузер использует при обычном посещении сайта — содержит значительно больше: цены, остатки, позиции в выдаче, детальные характеристики, данные о конкурентах. Playwright позволяет перехватывать эти запросы и получать сырые JSON-ответы.</p>
+
+      <div style="background: var(--bg2); border: 1px solid var(--yellow); border-radius: var(--radius); overflow: hidden; margin: 16px 0;">
+        <div style="background: var(--yellow-dim); padding: 12px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px;">
+          <span style="font-size: 18px;">🔬</span>
+          <div>
+            <div style="font-size: 14px; font-weight: 700; color: var(--text-head);">Перехват внутреннего API через Playwright</div>
+            <div style="font-size: 12px; color: var(--text-muted);">Подход: network interception → сырые JSON-ответы → обработка без официального API</div>
+          </div>
+        </div>
+        <div style="padding: 18px;">
+          <div style="font-size: 13.5px; color: var(--text); margin-bottom: 14px;">
+            <strong>Принцип работы:</strong> Playwright запускает реальный браузер и перехватывает все сетевые запросы страницы. Маркетплейс при загрузке делает десятки XHR/fetch-запросов к своему внутреннему API — агент перехватывает именно эти запросы и получает структурированные JSON-данные.
+          </div>
+
+          <div class="code-block-wrap">
+            <pre><code>from playwright.sync_api import sync_playwright
+import json
+
+results = []
+
+def handle_response(response):
+    # Перехватываем запросы к внутреннему API WB
+    if "catalog" in response.url and response.status == 200:
+        try:
+            data = response.json()
+            results.append(data)
+        except:
+            pass
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(headless=True)
+    page = browser.new_page()
+
+    # Подписываемся на все ответы
+    page.on("response", handle_response)
+
+    # Открываем страницу поиска
+    page.goto("https://www.wildberries.ru/catalog/0/search.aspx?search=рюкзак")
+    page.wait_for_load_state("networkidle")
+
+    browser.close()
+
+# results содержит сырые JSON с товарами, ценами, позициями
+print(json.dumps(results[0], ensure_ascii=False, indent=2))</code></pre>
+            <button class="code-copy-btn" onclick="copyCode(this)">Копировать</button>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 16px;">
+            <div style="background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 14px;">
+              <div style="font-size: 12px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px;">Что получаем</div>
+              <ul style="font-size: 12.5px; color: var(--text-muted); margin: 0; padding-left: 16px;">
+                <li>Реальные цены и скидки</li>
+                <li>Остатки по складам</li>
+                <li>Позиции в поисковой выдаче</li>
+                <li>Рейтинги и число отзывов</li>
+                <li>Детальные характеристики</li>
+                <li>Данные по рекламным позициям</li>
+              </ul>
+            </div>
+            <div style="background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 14px;">
+              <div style="font-size: 12px; font-weight: 700; color: var(--green); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px;">Преимущества</div>
+              <ul style="font-size: 12.5px; color: var(--text-muted); margin: 0; padding-left: 16px;">
+                <li>Данные которых нет в офиц. API</li>
+                <li>Не нужен платный доступ</li>
+                <li>Та же структура что видит юзер</li>
+                <li>Работает для любой страницы</li>
+                <li>Можно имитировать авторизацию</li>
+              </ul>
+            </div>
+            <div style="background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 14px;">
+              <div style="font-size: 12px; font-weight: 700; color: var(--yellow); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px;">Кейсы</div>
+              <ul style="font-size: 12.5px; color: var(--text-muted); margin: 0; padding-left: 16px;">
+                <li>Мониторинг цен конкурентов</li>
+                <li>Позиции по ключевым запросам</li>
+                <li>Остатки товара у конкурентов</li>
+                <li>Карточки товаров без API-ключа</li>
+                <li>Данные категорий и выдачи</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="callout warn" style="margin-top: 16px; margin-bottom: 0;">
+            <strong>Важно:</strong> Использование внутреннего API не нарушает закон, но может противоречить пользовательскому соглашению маркетплейса. Рекомендуется добавлять задержки между запросами и не перегружать серверы. Структура внутреннего API может меняться без предупреждения.
+          </div>
+        </div>
+      </div>
+
       <div class="callout info" style="margin-top: 24px;">
-        <strong>Как начать:</strong> Напишите Картману описание задачи — он определит какие агенты подключить и выстроит пайплайн. Большинство кейсов реализуются комбинацией Кайл (данные) + Стэн (текст) + Кенни (деплой автоматизации).
+        <strong>Как начать:</strong> Напишите Оркестратору описание задачи — он определит какие агенты подключить и выстроит пайплайн. Большинство кейсов реализуются комбинацией Исследователь (данные) + Копирайтер (текст) + DevOps-агент (деплой автоматизации).
       </div>
     </section>
 
