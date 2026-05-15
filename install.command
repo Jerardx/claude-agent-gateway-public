@@ -18,6 +18,88 @@ fail() {
   exit 1
 }
 
+# ── Helpers for Python/Homebrew auto-install ──────────────────────────────
+# These exist so a non-technical user double-clicking install.command on a
+# fresh macOS doesn't hit a dead-end "Python 3.11+ required" message: the
+# script will offer to install Homebrew + Python automatically, or print
+# clean copy-pasteable commands if the user declines.
+
+ask_yes() {
+  # Y/N prompt, default Y. Returns 0 on yes (incl. just-Enter), 1 on no.
+  local prompt="$1"
+  local reply=""
+  read -r -p "$prompt [Y/n] " reply || true
+  case "${reply:-Y}" in
+    [Nn]*) return 1 ;;
+    *)     return 0 ;;
+  esac
+}
+
+have_brew() { command -v brew >/dev/null 2>&1; }
+
+brew_shellenv_eval() {
+  # After a fresh Homebrew install, `brew` isn't yet in the current shell's
+  # PATH. Source `brew shellenv` from the standard install paths so the
+  # rest of this script can call `brew ...` and find brew-linked binaries.
+  if [ -x /opt/homebrew/bin/brew ]; then
+    eval "$(/opt/homebrew/bin/brew shellenv)"
+  elif [ -x /usr/local/bin/brew ]; then
+    eval "$(/usr/local/bin/brew shellenv)"
+  fi
+}
+
+resolve_python() {
+  # Set PYTHON_BIN to the first usable Python 3.11+. Returns 0 on success.
+  PYTHON_BIN=""
+  local cand ver
+  for cand in python3.13 python3.12 python3.11 python3 python; do
+    if command -v "$cand" >/dev/null 2>&1; then
+      ver=$("$cand" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")' 2>/dev/null || true)
+      case "$ver" in
+        3.11|3.12|3.13|3.14|3.15)
+          PYTHON_BIN="$cand"
+          return 0
+          ;;
+      esac
+    fi
+  done
+  return 1
+}
+
+install_homebrew() {
+  echo
+  echo "  Installing Homebrew via the official installer."
+  echo "  → macOS will ask for your login password — this is required so"
+  echo "    Homebrew can write to /opt/homebrew (or /usr/local on Intel)."
+  echo "    The installer prints a lot of output; that is normal."
+  echo
+  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" || return 1
+  brew_shellenv_eval
+}
+
+install_python_via_brew() {
+  echo
+  echo "  Running: brew install python@3.12"
+  brew install python@3.12 || return 1
+  brew_shellenv_eval
+}
+
+print_python_help_brew_present() {
+  echo
+  echo "  Manual install (run in Terminal):"
+  echo "    1. brew install python@3.12"
+  echo "    2. Double-click install.command again."
+}
+
+print_python_help_no_brew() {
+  echo
+  echo "  Manual install (run in Terminal):"
+  echo "    1. Install Homebrew:"
+  echo '       /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'
+  echo "    2. brew install python@3.12"
+  echo "    3. Double-click install.command again."
+}
+
 echo
 echo "============================================================"
 echo " ClaudeAgent — macOS installer"
@@ -65,19 +147,66 @@ fi
 
 echo
 echo "[1/8] Checking Python 3.11+ ..."
-PYTHON_BIN=""
-for cand in python3.13 python3.12 python3.11 python3 python; do
-  if command -v "$cand" >/dev/null 2>&1; then
-    ver=$("$cand" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")' 2>/dev/null || true)
-    case "$ver" in
-      3.11|3.12|3.13|3.14|3.15)
-        PYTHON_BIN="$cand"
-        break
-        ;;
-    esac
+if ! resolve_python; then
+  echo "  Python 3.11+ not found on this system."
+  echo
+  if have_brew; then
+    echo "  Homebrew is installed — fixing this is one command:"
+    echo "    brew install python@3.12"
+    echo
+    if ask_yes "  Run it now?"; then
+      install_python_via_brew || {
+        echo "  FAIL: 'brew install python@3.12' did not finish cleanly." >&2
+        print_python_help_brew_present
+        pause
+        exit 1
+      }
+      resolve_python || {
+        echo "  FAIL: Python still not detected after brew install." >&2
+        print_python_help_brew_present
+        pause
+        exit 1
+      }
+    else
+      print_python_help_brew_present
+      pause
+      exit 1
+    fi
+  else
+    echo "  Homebrew is also missing. Homebrew is the standard macOS"
+    echo "  package manager — installing it once unlocks easy installs"
+    echo "  of Python, Node, and everything else this project needs."
+    echo
+    echo "  This installer can do both steps for you:"
+    echo "    1. Install Homebrew (asks for your macOS password)"
+    echo "    2. Run 'brew install python@3.12'"
+    echo
+    if ask_yes "  Do both now?"; then
+      install_homebrew || {
+        echo "  FAIL: Homebrew install did not finish." >&2
+        print_python_help_no_brew
+        pause
+        exit 1
+      }
+      install_python_via_brew || {
+        echo "  FAIL: 'brew install python@3.12' did not finish cleanly." >&2
+        print_python_help_brew_present
+        pause
+        exit 1
+      }
+      resolve_python || {
+        echo "  FAIL: Python still not detected after install." >&2
+        print_python_help_brew_present
+        pause
+        exit 1
+      }
+    else
+      print_python_help_no_brew
+      pause
+      exit 1
+    fi
   fi
-done
-[ -n "$PYTHON_BIN" ] || fail "Python 3.11+ required. Install from https://python.org or 'brew install python@3.12'"
+fi
 echo "  OK: $($PYTHON_BIN --version)"
 
 echo
