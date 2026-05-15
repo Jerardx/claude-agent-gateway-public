@@ -331,6 +331,10 @@
       <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M1.5 8a6.5 6.5 0 1 1 13 0 6.5 6.5 0 0 1-13 0Zm6.5-5a5 5 0 1 0 0 10A5 5 0 0 0 8 3Z"/><path d="M6.379 5.227 10.643 8 6.379 10.773a.25.25 0 0 1-.379-.214V5.441a.25.25 0 0 1 .379-.214Z"/></svg>
       Dispatch между агентами
     </a>
+    <a href="#task-queue" class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M2.5 1A1.5 1.5 0 0 0 1 2.5v11A1.5 1.5 0 0 0 2.5 15h11a1.5 1.5 0 0 0 1.5-1.5v-11A1.5 1.5 0 0 0 13.5 1Zm.5 2h10v10H3Zm2 2.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5Zm0 3a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5Zm0 3a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1h-3a.5.5 0 0 1-.5-.5Z"/></svg>
+      Очередь задач
+    </a>
     <a href="#workspace" class="nav-link">
       <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M1.75 1A1.75 1.75 0 0 0 0 2.75v10.5C0 14.216.784 15 1.75 15h12.5A1.75 1.75 0 0 0 16 13.25v-8.5A1.75 1.75 0 0 0 14.25 3H7.5L5.765 1.5a1.75 1.75 0 0 0-1.149-.5Z"/></svg>
       Workspace
@@ -654,7 +658,150 @@
     </section>
 
     <!-- ═══════════════════════════════════════════════════════════ -->
-    <!-- 4. WORKSPACE -->
+    <!-- 4. TASK QUEUE -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <section class="section" id="task-queue">
+      <h2>Очередь задач</h2>
+      <p>Все входящие сообщения — от оператора и от других агентов — попадают в <strong>task queue</strong>. Это гарантирует, что ни одна задача не потеряется: агент обрабатывает их последовательно, даже если несколько сообщений пришло одновременно.</p>
+
+      <h3>Как работает очередь</h3>
+      <div class="dispatch-box" style="text-align: left; padding: 20px 24px;">
+        <div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span class="node" style="min-width: 120px; text-align: center;">Оператор</span>
+            <span class="arrow">→</span>
+            <span style="color: var(--text-muted)">Telegram-сообщение → gateway → task добавляется в очередь агента</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span class="node" style="min-width: 120px; text-align: center;">Другой агент</span>
+            <span class="arrow">→</span>
+            <span style="color: var(--text-muted)"><code>dispatch_to_agent</code> → task добавляется в очередь целевого агента</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span class="node" style="min-width: 120px; text-align: center;">Cron / хук</span>
+            <span class="arrow">→</span>
+            <span style="color: var(--text-muted)">Триггер расписания → task добавляется в очередь</span>
+          </div>
+          <div style="margin-top: 6px; border-top: 1px solid var(--border); padding-top: 10px; color: var(--text-muted); font-size: 12px;">
+            Агент берёт задачи по одной: <strong style="color: var(--text-head)">pending → in_progress → done</strong>. Следующая задача стартует только после завершения текущей.
+          </div>
+        </div>
+      </div>
+
+      <h3>Жизненный цикл задачи</h3>
+      <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 16px 0; font-size: 13px; font-family: 'SF Mono',Menlo,Consolas,monospace;">
+        <span style="padding: 5px 14px; border-radius: 20px; background: var(--bg3); border: 1px solid var(--border); color: var(--text-muted);">pending</span>
+        <span style="color: var(--text-muted)">→</span>
+        <span style="padding: 5px 14px; border-radius: 20px; background: var(--yellow-dim); border: 1px solid var(--yellow); color: var(--yellow);">in_progress</span>
+        <span style="color: var(--text-muted)">→</span>
+        <span style="padding: 5px 14px; border-radius: 20px; background: var(--green-dim); border: 1px solid var(--green); color: var(--green);">done</span>
+        <span style="color: var(--text-muted); margin: 0 4px;">/</span>
+        <span style="padding: 5px 14px; border-radius: 20px; background: var(--red-dim); border: 1px solid var(--red); color: var(--red);">failed</span>
+        <span style="color: var(--text-muted); margin: 0 4px;">/</span>
+        <span style="padding: 5px 14px; border-radius: 20px; background: var(--bg3); border: 1px solid var(--border); color: var(--text-muted);">cancelled</span>
+      </div>
+
+      <table class="tbl">
+        <thead><tr><th>Статус</th><th>Когда</th></tr></thead>
+        <tbody>
+          <tr><td><code>pending</code></td><td>Задача поступила в очередь, агент ещё не начал выполнение</td></tr>
+          <tr><td><code>in_progress</code></td><td>Агент взял задачу и работает над ней прямо сейчас</td></tr>
+          <tr><td><code>done</code></td><td>Задача успешно выполнена, ответ отправлен оператору</td></tr>
+          <tr><td><code>failed</code></td><td>Ошибка при выполнении (timeout, исключение, инструмент недоступен)</td></tr>
+          <tr><td><code>cancelled</code></td><td>Задача отменена командой <code>/stop</code> или вытеснена новой сессией</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Просмотр очереди через /tasks</h3>
+      <p>Команда <code>/tasks</code> (алиас <code>/задачи</code>) показывает текущее состояние очередей всех агентов:</p>
+      <div class="cmd-example" style="margin: 12px 0;">
+        <strong>/tasks</strong><br>
+        <span style="color: var(--green);">cartman_cto</span>  · 0 pending · 1 in_progress · 12 done<br>
+        <span style="color: var(--accent);">kyle_research</span> · 1 pending · 0 in_progress · 8 done<br>
+        <span style="color: var(--yellow);">kenny_devops</span>  · 0 pending · 0 in_progress · 5 done · 1 failed<br>
+        <span style="color: var(--text-muted);">stan_copy</span>     · 2 pending · 0 in_progress · 6 done
+      </div>
+
+      <h3>MCP task_queue — инструменты оркестратора</h3>
+      <p>Картман имеет прямой доступ к MCP-серверу <code>task_queue</code>. Используется перед делегированием чтобы оценить загрузку агентов и не дублировать задачи.</p>
+
+      <table class="tbl">
+        <thead><tr><th>Метод</th><th>Параметры</th><th>Что возвращает</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="tbl-key">tasks_summary()</td>
+            <td><code>agent?</code>, <code>since?</code></td>
+            <td>Сводка по агентам: <code>{pending, in_progress, done, failed}</code>. Быстрый способ оценить загрузку перед делегированием.</td>
+          </tr>
+          <tr>
+            <td class="tbl-key">get_tasks()</td>
+            <td><code>agent?</code>, <code>status?</code>, <code>limit?</code></td>
+            <td>Список задач с фильтрами по агенту и статусу. Полезно для поиска зависших <code>in_progress</code>.</td>
+          </tr>
+          <tr>
+            <td class="tbl-key">get_task()</td>
+            <td><code>task_id</code></td>
+            <td>Детали одной задачи: текст, статусы с таймстемпами, история изменений.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Параллельное выполнение</h3>
+      <p>Картман может делегировать несколько <strong>независимых задач одновременно</strong> — каждая попадёт в очередь своего агента и выполнится параллельно. Все агенты ответят в одном топике по мере завершения.</p>
+
+      <div class="info-grid">
+        <div class="info-card">
+          <div class="info-card-icon">⚡</div>
+          <div class="info-card-title">Параллельный диспатч</div>
+          <div class="info-card-text">Картман вызывает <code>dispatch_to_agent</code> для Кайла и Кенни одновременно в одном сообщении — оба начинают работу сразу</div>
+        </div>
+        <div class="info-card">
+          <div class="info-card-icon">🔗</div>
+          <div class="info-card-title">Цепочка агентов</div>
+          <div class="info-card-text">Кайл делает ресёрч → передаёт результат Стэну → Стэн пишет текст. Последовательная передача эстафеты через dispatch</div>
+        </div>
+        <div class="info-card">
+          <div class="info-card-icon">🔥</div>
+          <div class="info-card-title">Fire-and-forget</div>
+          <div class="info-card-text">Диспатчер не блокируется в ожидании ответа. Целевой агент ответит оператору напрямую — пересылать не нужно</div>
+        </div>
+        <div class="info-card">
+          <div class="info-card-icon">📬</div>
+          <div class="info-card-title">Гарантия доставки</div>
+          <div class="info-card-text">Если агент занят — задача ждёт в очереди. Ничего не теряется, даже при одновременном потоке сообщений</div>
+        </div>
+      </div>
+
+      <h3>Пример: параллельный запуск Кайла и Кенни</h3>
+      <div class="code-block-wrap">
+        <pre><code># Картман диспатчит двум агентам одновременно:
+
+dispatch_to_agent(
+  agent  = "kyle_research",
+  message= "Найди топ-5 конкурентов в нише ...",
+  chat_id= -1003716085765,
+  thread_id = 42
+)
+
+dispatch_to_agent(
+  agent  = "kenny_devops",
+  message= "Задеплой обновлённый скрипт на VPS ...",
+  chat_id= -1003716085765,
+  thread_id = 42
+)
+
+# Оба агента работают параллельно.
+# Каждый ответит в топик 42 по мере завершения — без ожидания друг друга.</code></pre>
+        <button class="code-copy-btn" onclick="copyCode(this)">Копировать</button>
+      </div>
+
+      <div class="callout warn">
+        <strong>Не злоупотребляй диспатчем:</strong> не передавай задачи другим агентам если можешь сделать сам — это лишние токены и задержка. Диспатч уместен только когда задача явно в зоне специализации другого агента.
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- 5. WORKSPACE -->
     <!-- ═══════════════════════════════════════════════════════════ -->
     <section class="section" id="workspace">
       <h2>Workspace</h2>
