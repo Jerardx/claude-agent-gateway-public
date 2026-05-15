@@ -85,6 +85,7 @@ __all__ = [
     "SearchResponse",
     "DEFAULT_DEST",
     "DEFAULT_USER_AGENT",
+    "basket_number",
 ]
 
 
@@ -227,6 +228,63 @@ def _to_float(v: Any) -> float | None:
         return None
 
 
+def basket_number(nm_id: int) -> str:
+    """Return the two-digit basket number for WB's CDN host.
+
+    WB partitions its CDN across numbered hosts
+    (``basket-01.wbbasket.ru`` … ``basket-23.wbbasket.ru``).
+    The correct host is determined by ``vol = nm_id // 100_000``.
+    Thresholds verified against live WB data as of May 2026.
+    """
+    vol = nm_id // 100_000
+    if vol <= 143:
+        return "01"
+    elif vol <= 287:
+        return "02"
+    elif vol <= 431:
+        return "03"
+    elif vol <= 719:
+        return "04"
+    elif vol <= 1007:
+        return "05"
+    elif vol <= 1061:
+        return "06"
+    elif vol <= 1115:
+        return "07"
+    elif vol <= 1169:
+        return "08"
+    elif vol <= 1313:
+        return "09"
+    elif vol <= 1601:
+        return "10"
+    elif vol <= 1655:
+        return "11"
+    elif vol <= 1919:
+        return "12"
+    elif vol <= 2045:
+        return "13"
+    elif vol <= 2189:
+        return "14"
+    elif vol <= 2405:
+        return "15"
+    elif vol <= 2621:
+        return "16"
+    elif vol <= 2837:
+        return "17"
+    elif vol <= 3053:
+        return "18"
+    elif vol <= 3269:
+        return "19"
+    elif vol <= 3485:
+        return "20"
+    elif vol <= 3701:
+        return "21"
+    elif vol <= 3917:
+        return "22"
+    else:
+        return "23"  # upper bound grows with new products
+
+
 # ── Client ────────────────────────────────────────────────────────────────
 
 
@@ -282,6 +340,84 @@ class WildberriesClient:
                 with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                     return json.loads(resp.read())
             raise
+
+    # ── Basket CDN helpers ───────────────────────────────────────────────
+
+    @staticmethod
+    def _basket_base(nm_id: int) -> str:
+        """Build the CDN prefix for a product's static assets.
+
+        Pattern: ``https://basket-NN.wbbasket.ru/volVVV/partPPP/<nm_id>``
+        where ``NN`` is the shard determined by :func:`basket_number`.
+        """
+        bn = basket_number(nm_id)
+        vol = nm_id // 100_000
+        part = nm_id // 1_000
+        return f"https://basket-{bn}.wbbasket.ru/vol{vol}/part{part}/{nm_id}"
+
+    def get_description(self, nm_id: int) -> str | None:
+        """Fetch the full product description from WB's basket CDN.
+
+        Returns the raw description string or ``None`` if the asset is
+        absent (basket 404) or the product has no textual description.
+        """
+        url = f"{self._basket_base(nm_id)}/info/ru/description.json"
+        try:
+            data = self._get_json(url)
+            if isinstance(data, str):
+                return data or None
+            if isinstance(data, dict):
+                return str(data.get("description") or data.get("text") or "") or None
+            return None
+        except urllib.error.HTTPError:
+            return None
+
+    def get_card_info(self, nm_id: int) -> dict[str, Any] | None:
+        """Fetch structured card data (characteristics / specs) from CDN.
+
+        Returns the raw ``card.json`` dict — typically contains keys:
+        ``imt_name``, ``description``, ``grouped_params`` (list of
+        ``{name, params:[{name,value}]}`` groups).  Returns ``None`` on 404
+        or network error.
+        """
+        url = f"{self._basket_base(nm_id)}/info/ru/card.json"
+        try:
+            return self._get_json(url)
+        except urllib.error.HTTPError:
+            return None
+
+    def get_reviews(
+        self,
+        nm_id: int,
+        *,
+        limit: int = 10,
+        skip: int = 0,
+        only_text: bool = False,
+    ) -> list[dict[str, Any]]:
+        """Fetch customer reviews from ``feedbacks2.wb.ru``.
+
+        Each review dict contains at minimum:
+        ``text``, ``productValuation`` (1–5), ``wbUserDetails.name``,
+        ``createdDate``.
+
+        Args:
+            nm_id: product article number.
+            limit: max reviews to fetch (WB hard-caps at 30 per request).
+            skip: offset for pagination.
+            only_text: if True, drop reviews that have no text body.
+        """
+        url = (
+            f"https://feedbacks2.wb.ru/feedbacks/v1/{nm_id}"
+            f"?take={limit}&skip={skip}"
+        )
+        try:
+            data = self._get_json(url)
+        except urllib.error.HTTPError:
+            return []
+        reviews: list[dict[str, Any]] = data.get("feedbacks") or []
+        if only_text:
+            reviews = [r for r in reviews if r.get("text")]
+        return reviews
 
     # ── Detail endpoint (verified working) ───────────────────────────────
 
