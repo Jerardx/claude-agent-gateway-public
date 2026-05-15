@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClaudeAgent — Руководство пользователя</title>
+  <style>
+    /* ── Reset & tokens ───────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #0f1117;
+      --bg2:         #161b22;
+      --bg3:         #1c2330;
+      --border:      #2d333b;
+      --text:        #cdd9e5;
+      --text-muted:  #768390;
+      --text-head:   #e6edf3;
+      --accent:      #58a6ff;
+      --accent-dim:  rgba(88,166,255,.12);
+      --green:       #3fb950;
+      --green-dim:   rgba(63,185,80,.12);
+      --yellow:      #d29922;
+      --yellow-dim:  rgba(210,153,34,.12);
+      --purple:      #bc8cff;
+      --purple-dim:  rgba(188,140,255,.12);
+      --red:         #f85149;
+      --red-dim:     rgba(248,81,73,.12);
+      --code-bg:     #21262d;
+      --radius:      10px;
+      --nav-w:       250px;
+      --transition:  .18s ease;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg:         #ffffff;
+        --bg2:        #f6f8fa;
+        --bg3:        #eaeef2;
+        --border:     #d0d7de;
+        --text:       #1f2328;
+        --text-muted: #656d76;
+        --text-head:  #1f2328;
+        --accent:     #0969da;
+        --accent-dim: rgba(9,105,218,.08);
+        --green:      #1a7f37;
+        --green-dim:  rgba(26,127,55,.08);
+        --yellow:     #9a6700;
+        --yellow-dim: rgba(154,103,0,.08);
+        --purple:     #8250df;
+        --purple-dim: rgba(130,80,223,.08);
+        --red:        #cf222e;
+        --red-dim:    rgba(207,34,46,.08);
+        --code-bg:    #f6f8fa;
+      }
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+
+    /* ── Layout ──────────────────────────────────────────────────── */
+    .layout { display: flex; min-height: 100vh; }
+
+    /* ── Sidebar ─────────────────────────────────────────────────── */
+    .sidebar {
+      width: var(--nav-w);
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      border-right: 1px solid var(--border);
+      background: var(--bg2);
+      padding: 28px 0 40px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-logo {
+      padding: 0 20px 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .sidebar-logo-title { font-size: 16px; font-weight: 700; color: var(--text-head); letter-spacing: -.3px; }
+    .sidebar-logo-sub   { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+
+    .nav-section-label {
+      font-size: 10.5px; font-weight: 600; letter-spacing: .08em;
+      text-transform: uppercase; color: var(--text-muted); padding: 16px 20px 6px;
+    }
+
+    .nav-link {
+      display: flex; align-items: center; gap: 8px;
+      padding: 7px 20px; color: var(--text-muted);
+      text-decoration: none; font-size: 13.5px;
+      border-left: 2px solid transparent;
+      transition: color var(--transition), background var(--transition), border-color var(--transition);
+    }
+
+    .nav-link:hover, .nav-link.active {
+      color: var(--accent); background: var(--accent-dim); border-left-color: var(--accent);
+    }
+
+    .nav-link svg { flex-shrink: 0; opacity: .7; }
+
+    /* ── Main content ─────────────────────────────────────────────── */
+    .main { flex: 1; min-width: 0; padding: 48px 56px 80px; max-width: 960px; }
+
+    @media (max-width: 900px) { .main { padding: 32px 24px 60px; } }
+
+    /* ── Mobile nav ──────────────────────────────────────────────── */
+    .mobile-nav-toggle {
+      display: none; position: fixed; top: 14px; right: 16px; z-index: 200;
+      background: var(--bg3); border: 1px solid var(--border); border-radius: 8px;
+      padding: 7px 10px; cursor: pointer; color: var(--text);
+    }
+
+    @media (max-width: 720px) {
+      .sidebar { position: fixed; left: 0; top: 0; transform: translateX(-100%); z-index: 100; transition: transform var(--transition); width: 260px; }
+      .sidebar.open { transform: translateX(0); }
+      .main { padding: 64px 18px 48px; }
+      .mobile-nav-toggle { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+      .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 99; }
+      .overlay.show { display: block; }
+    }
+
+    /* ── Typography ──────────────────────────────────────────────── */
+    h1 { font-size: 32px; font-weight: 800; color: var(--text-head); letter-spacing: -.6px; line-height: 1.2; margin-bottom: 10px; }
+    h2 { font-size: 20px; font-weight: 700; color: var(--text-head); letter-spacing: -.3px; margin: 44px 0 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    h3 { font-size: 15px; font-weight: 600; color: var(--text-head); margin: 28px 0 10px; }
+    p  { margin-bottom: 14px; color: var(--text); }
+    a  { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    strong { color: var(--text-head); font-weight: 600; }
+    ul, ol { margin: 10px 0 14px 20px; }
+    li { margin-bottom: 6px; }
+
+    .lead { font-size: 16px; color: var(--text-muted); margin-bottom: 32px; line-height: 1.7; }
+
+    /* ── Badges ──────────────────────────────────────────────────── */
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 36px; }
+    .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 20px; border: 1px solid; }
+    .badge-green  { color: var(--green);  border-color: var(--green);  background: var(--green-dim); }
+    .badge-blue   { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
+    .badge-purple { color: var(--purple); border-color: var(--purple); background: var(--purple-dim); }
+    .badge-yellow { color: var(--yellow); border-color: var(--yellow); background: var(--yellow-dim); }
+    .badge-red    { color: var(--red);    border-color: var(--red);    background: var(--red-dim); }
+
+    /* ── Command cards ───────────────────────────────────────────── */
+    .cmd-group { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
+
+    .cmd-card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden; transition: border-color var(--transition);
+    }
+    .cmd-card:hover { border-color: var(--accent); }
+
+    .cmd-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 16px; gap: 12px; cursor: pointer;
+    }
+    .cmd-card.expanded .cmd-header { border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+
+    .cmd-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+    .cmd-tag { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; letter-spacing: .03em; flex-shrink: 0; }
+    .tag-basic  { background: var(--accent-dim);  color: var(--accent); }
+    .tag-memory { background: var(--green-dim);   color: var(--green); }
+    .tag-media  { background: var(--yellow-dim);  color: var(--yellow); }
+    .tag-info   { background: var(--purple-dim);  color: var(--purple); }
+    .tag-auto   { background: var(--red-dim);     color: var(--red); }
+
+    .cmd-code { font-family: "SF Mono","Fira Code",Menlo,Consolas,monospace; font-size: 14px; color: var(--text-head); font-weight: 600; }
+    .cmd-alias { font-family: "SF Mono","Fira Code",Menlo,Consolas,monospace; font-size: 12.5px; color: var(--text-muted); font-weight: 500; padding: 1px 6px; margin-left: 6px; background: var(--bg3); border: 1px solid var(--border); border-radius: 4px; flex-shrink: 0; }
+    .cmd-desc { font-size: 13.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .expand-icon { flex-shrink: 0; width: 16px; height: 16px; color: var(--text-muted); transition: transform var(--transition); }
+    .cmd-card.expanded .expand-icon { transform: rotate(90deg); }
+
+    .cmd-body { padding: 0 16px 14px; display: none; }
+    .cmd-card.expanded .cmd-body { display: block; }
+    .cmd-detail { font-size: 13.5px; color: var(--text); margin-top: 10px; }
+
+    .cmd-example { font-family: "SF Mono","Fira Code",Menlo,Consolas,monospace; font-size: 12.5px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; margin: 8px 0; color: var(--text-muted); }
+    .cmd-example strong { color: var(--accent); }
+
+    /* ── Code block ──────────────────────────────────────────────── */
+    .code-block-wrap { position: relative; margin: 16px 0; }
+    .code-block-wrap > pre { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 18px; padding-right: 110px; font-size: 12.5px; line-height: 1.55; color: var(--text); overflow-x: auto; font-family: "SF Mono","Fira Code",Menlo,Consolas,monospace; max-height: 480px; overflow-y: auto; }
+    .code-block-wrap > pre code { background: transparent; border: 0; padding: 0; font-size: inherit; color: inherit; white-space: pre; }
+    .code-copy-btn { position: absolute; top: 8px; right: 8px; display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; font-size: 12px; font-weight: 500; color: var(--text-muted); background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; transition: color var(--transition), border-color var(--transition), background var(--transition); white-space: nowrap; z-index: 2; }
+    .code-copy-btn:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
+    .code-copy-btn.copied { color: var(--green); border-color: var(--green); background: var(--green-dim); }
+
+    /* ── Info cards ──────────────────────────────────────────────── */
+    .info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin: 16px 0; }
+    .info-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+    .info-card-icon { font-size: 22px; margin-bottom: 8px; }
+    .info-card-title { font-size: 13px; font-weight: 700; color: var(--text-head); margin-bottom: 4px; }
+    .info-card-text { font-size: 12.5px; color: var(--text-muted); line-height: 1.5; }
+
+    /* ── Agent cards ─────────────────────────────────────────────── */
+    .agent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin: 16px 0; }
+    .agent-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; transition: border-color var(--transition); }
+    .agent-card:hover { border-color: var(--accent); }
+    .agent-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .agent-avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+    .agent-name { font-size: 14px; font-weight: 700; color: var(--text-head); }
+    .agent-username { font-size: 12px; color: var(--text-muted); font-family: "SF Mono",Menlo,Consolas,monospace; }
+    .agent-desc { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+    .agent-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+    .agent-tag { font-size: 11px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border); color: var(--text-muted); background: var(--bg3); }
+
+    /* ── Callout ─────────────────────────────────────────────────── */
+    .callout { border-left: 3px solid var(--accent); background: var(--accent-dim); border-radius: 0 var(--radius) var(--radius) 0; padding: 12px 16px; margin: 16px 0; font-size: 13.5px; }
+    .callout.warn { border-color: var(--yellow); background: var(--yellow-dim); }
+    .callout.ok   { border-color: var(--green);  background: var(--green-dim); }
+    .callout.info { border-color: var(--purple); background: var(--purple-dim); }
+
+    /* ── Inline code ─────────────────────────────────────────────── */
+    code { font-family: "SF Mono",Menlo,Consolas,monospace; font-size: 12.5px; background: var(--code-bg); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; color: var(--text-head); }
+
+    /* ── Table ───────────────────────────────────────────────────── */
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin: 16px 0; }
+    .tbl th { text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); padding: 8px 12px; border-bottom: 1px solid var(--border); }
+    .tbl td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .tbl tr:last-child td { border-bottom: none; }
+    .tbl tr:hover td { background: var(--bg3); }
+    .tbl-key { font-family: "SF Mono",Menlo,Consolas,monospace; font-size: 12.5px; color: var(--accent); white-space: nowrap; }
+
+    /* ── Timeline ────────────────────────────────────────────────── */
+    .timeline { display: flex; flex-direction: column; gap: 0; margin: 16px 0; border-left: 2px solid var(--border); padding-left: 20px; }
+    .tl-item { position: relative; padding: 12px 0 12px 4px; }
+    .tl-item::before { content: ""; position: absolute; left: -26px; top: 18px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid; }
+    .tl-hot::before  { border-color: var(--red);    background: var(--bg); }
+    .tl-warm::before { border-color: var(--yellow); background: var(--bg); }
+    .tl-cold::before { border-color: var(--accent); background: var(--bg); }
+    .tl-arch::before { border-color: var(--purple); background: var(--bg); }
+    .tl-name { font-weight: 700; font-size: 13.5px; color: var(--text-head); }
+    .tl-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    /* ── Marketplace case cards ──────────────────────────────────── */
+    .case-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin: 16px 0; }
+    .case-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; transition: border-color var(--transition); }
+    .case-card:hover { border-color: var(--green); }
+    .case-num { font-size: 11px; font-weight: 700; color: var(--green); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
+    .case-title { font-size: 14px; font-weight: 700; color: var(--text-head); margin-bottom: 8px; }
+    .case-what { font-size: 13px; color: var(--text); margin-bottom: 8px; }
+    .case-how { font-size: 12.5px; color: var(--text-muted); padding-top: 8px; border-top: 1px solid var(--border); }
+    .case-how strong { color: var(--accent); }
+
+    /* ── Step list ───────────────────────────────────────────────── */
+    .steps { counter-reset: step; list-style: none; margin: 16px 0; padding: 0; }
+    .steps li { counter-increment: step; display: flex; gap: 14px; margin-bottom: 16px; }
+    .steps li::before { content: counter(step); flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-dim); border: 1px solid var(--accent); color: var(--accent); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+    .step-content { flex: 1; }
+    .step-title { font-weight: 600; color: var(--text-head); margin-bottom: 4px; }
+    .step-desc { font-size: 13.5px; color: var(--text-muted); }
+
+    /* ── Integration card ────────────────────────────────────────── */
+    .int-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 16px 0; }
+    .int-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: flex; gap: 14px; align-items: flex-start; transition: border-color var(--transition); }
+    .int-card:hover { border-color: var(--purple); }
+    .int-icon { font-size: 24px; flex-shrink: 0; }
+    .int-info {}
+    .int-name { font-size: 13.5px; font-weight: 700; color: var(--text-head); margin-bottom: 4px; }
+    .int-desc { font-size: 12.5px; color: var(--text-muted); line-height: 1.5; }
+
+    /* ── Dispatch diagram ────────────────────────────────────────── */
+    .dispatch-box { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin: 16px 0; font-family: "SF Mono",Menlo,Consolas,monospace; font-size: 13px; color: var(--text-muted); text-align: center; line-height: 2.2; }
+    .dispatch-box .node { display: inline-block; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 4px 14px; color: var(--text-head); font-weight: 600; }
+    .dispatch-box .node.main-node { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+    .dispatch-box .arrow { color: var(--text-muted); padding: 0 6px; }
+
+    /* ── Workspace tree ──────────────────────────────────────────── */
+    .file-tree { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; margin: 16px 0; font-family: "SF Mono",Menlo,Consolas,monospace; font-size: 13px; line-height: 2; color: var(--text-muted); }
+    .file-tree .dir  { color: var(--accent); }
+    .file-tree .file { color: var(--text); }
+    .file-tree .note { color: var(--text-muted); font-size: 12px; }
+
+    /* ── Section anchor ─────────────────────────────────────────── */
+    .section { scroll-margin-top: 24px; }
+
+    /* ── Scrollbar ──────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+  </style>
+</head>
+<body>
+
+<button class="mobile-nav-toggle" id="navToggle" aria-label="Меню">
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+    <path d="M1 2.5h14M1 8h14M1 13.5h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+  </svg>
+  Меню
+</button>
+
+<div class="overlay" id="overlay"></div>
+
+<div class="layout">
+
+  <!-- ── Sidebar ─────────────────────────────────────────────────── -->
+  <nav class="sidebar" id="sidebar" aria-label="Навигация">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-title">⚡ ClaudeAgent</div>
+      <div class="sidebar-logo-sub">Руководство пользователя</div>
+    </div>
+
+    <div class="nav-section-label">Начало работы</div>
+    <a href="#commands" class="nav-link active">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M0 11.25c0-.966.784-1.75 1.75-1.75h12.5c.966 0 1.75.784 1.75 1.75v3A1.75 1.75 0 0 1 14.25 16H1.75A1.75 1.75 0 0 1 0 14.25Zm2-9.5C2 .784 2.784 0 3.75 0h8.5C13.216 0 14 .784 14 1.75v5a1.75 1.75 0 0 1-1.75 1.75h-8.5A1.75 1.75 0 0 1 2 6.75Z"/></svg>
+      Команды
+    </a>
+
+    <div class="nav-section-label">Архитектура</div>
+    <a href="#agents" class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M5.5 3.5a2 2 0 1 1 4 0 2 2 0 0 1-4 0ZM7.5 0A3.5 3.5 0 0 0 4 3.5c0 .98.402 1.864 1.05 2.504A5.003 5.003 0 0 0 2.5 11h1.5a3.5 3.5 0 0 1 7 0H13a5.003 5.003 0 0 0-2.55-4.996A3.492 3.492 0 0 0 11 3.5 3.5 3.5 0 0 0 7.5 0Z"/></svg>
+      Агенты команды
+    </a>
+    <a href="#dispatch" class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M1.5 8a6.5 6.5 0 1 1 13 0 6.5 6.5 0 0 1-13 0Zm6.5-5a5 5 0 1 0 0 10A5 5 0 0 0 8 3Z"/><path d="M6.379 5.227 10.643 8 6.379 10.773a.25.25 0 0 1-.379-.214V5.441a.25.25 0 0 1 .379-.214Z"/></svg>
+      Dispatch между агентами
+    </a>
+    <a href="#workspace" class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M1.75 1A1.75 1.75 0 0 0 0 2.75v10.5C0 14.216.784 15 1.75 15h12.5A1.75 1.75 0 0 0 16 13.25v-8.5A1.75 1.75 0 0 0 14.25 3H7.5L5.765 1.5a1.75 1.75 0 0 0-1.149-.5Z"/></svg>
+      Workspace
+    </a>
+    <a href="#memory" class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 16A8 8 0 1 1 8 0a8 8 0 0 1 0 16Zm.25-11.25a1.25 1.25 0 1 0-2.5 0 1.25 1.25 0 0 0 2.5 0ZM6.5 7.5a.75.75 0 0 0 0 1.5h.25v2.75h-.25a.75.75 0 0 0 0 1.5h2.5a.75.75 0 0 0 0-1.5H8.75V7.5Z"/></svg>
+      Память агента
+    </a>
+    <a href="#createbot" class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M7.75 2a.75.75 0 0 1 .75.75V7h4.25a.75.75 0 0 1 0 1.5H8.5v4.25a.75.75 0 0 1-1.5 0V8.5H2.75a.75.75 0 0 1 0-1.5H7V2.75A.75.75 0 0 1 7.75 2Z"/></svg>
+      Создать нового бота
+    </a>
+
+    <div class="nav-section-label">Возможности</div>
+    <a href="#automations" class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M4.502 9.376A4.502 4.502 0 0 0 12.5 8v-.5A4.5 4.5 0 0 0 8 3a4.5 4.5 0 0 0-3.998 6.376ZM2.517 5.34A6.001 6.001 0 0 1 14 8v.5a6.002 6.002 0 0 1-11.978-.234A1.503 1.503 0 0 1 0 7V5a1.5 1.5 0 0 1 1.5-1.5h1a1.5 1.5 0 0 1 1.017 2.84ZM6 8a2 2 0 1 1 4 0 2 2 0 0 1-4 0Z"/></svg>
+      Автоматизации
+    </a>
+    <a href="#integrations" class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8.878.392a1.75 1.75 0 0 0-1.756 0l-5.25 3.045A1.75 1.75 0 0 0 1 4.951v6.098c0 .624.332 1.2.872 1.514l5.25 3.045a1.75 1.75 0 0 0 1.756 0l5.25-3.045c.54-.313.872-.89.872-1.514V4.951c0-.624-.332-1.2-.872-1.514Z"/></svg>
+      Интеграции
+    </a>
+
+    <div class="nav-section-label">Маркетплейсы</div>
+    <a href="#marketplace" class="nav-link">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M1.75 2.5h12.5a.25.25 0 0 1 .25.25v7.5a.25.25 0 0 1-.25.25H1.75a.25.25 0 0 1-.25-.25v-7.5a.25.25 0 0 1 .25-.25ZM1.75 1A1.75 1.75 0 0 0 0 2.75v7.5C0 11.216.784 12 1.75 12H6v1.25H4a.75.75 0 0 0 0 1.5h8a.75.75 0 0 0 0-1.5h-2V12h4.25A1.75 1.75 0 0 0 16 10.25v-7.5A1.75 1.75 0 0 0 14.25 1Z"/></svg>
+      Кейсы WB / Ozon
+    </a>
+  </nav>
+
+  <!-- ── Main ───────────────────────────────────────────────────── -->
+  <main class="main">
+
+    <!-- HERO -->
+    <section class="section" id="hero">
+      <h1>ClaudeAgent — Руководство</h1>
+      <p class="lead">Полная документация по возможностям системы: команды, архитектура агентов, workspace, автоматизации, интеграции и кейсы для маркетплейсов.</p>
+      <div class="badges">
+        <span class="badge badge-green">✓ 6 агентов</span>
+        <span class="badge badge-blue">⚡ Claude Sonnet / Opus</span>
+        <span class="badge badge-purple">🔌 MCP-интеграции</span>
+        <span class="badge badge-yellow">📦 WB / Ozon кейсы</span>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- 1. КОМАНДЫ -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <section class="section" id="commands">
+      <h2>Команды бота</h2>
+      <p>Все команды отправляются в чат с ботом. Большинство поддерживают <strong>русские алиасы</strong> — вы можете писать как на английском, так и на русском. Кликните на команду чтобы раскрыть подробности.</p>
+
+      <h3>Основные</h3>
+      <div class="cmd-group">
+
+        <div class="cmd-card">
+          <div class="cmd-header" onclick="toggle(this)">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-basic">BASIC</span>
+              <span class="cmd-code">/status</span>
+              <span class="cmd-alias">/статус</span>
+              <span class="cmd-desc">— состояние агента</span>
+            </div>
+            <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </div>
+          <div class="cmd-body">
+            <div class="cmd-detail">Показывает текущее состояние агента: активна ли сессия, сколько токенов использовано, версия модели. Полезно после перезапуска gateway для проверки что агент отвечает.</div>
+            <div class="cmd-example"><strong>/status</strong> → «Кайл на связи. Сессия активна. Модель: claude-sonnet-4-6»</div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="cmd-header" onclick="toggle(this)">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-basic">BASIC</span>
+              <span class="cmd-code">/stop</span>
+              <span class="cmd-alias">/стоп</span>
+              <span class="cmd-desc">— прервать выполнение задачи</span>
+            </div>
+            <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </div>
+          <div class="cmd-body">
+            <div class="cmd-detail">Немедленно прерывает текущую выполняющуюся задачу. Если агент завис или выполняет длинный процесс — <code>/stop</code> остановит его. Сессия при этом сохраняется.</div>
+            <div class="cmd-example"><strong>/stop</strong> → задача прервана, агент готов к новым командам</div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="cmd-header" onclick="toggle(this)">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-basic">BASIC</span>
+              <span class="cmd-code">/new</span>
+              <span class="cmd-alias">/новый</span>
+              <span class="cmd-desc">— начать новый диалог</span>
+            </div>
+            <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </div>
+          <div class="cmd-body">
+            <div class="cmd-detail">Создаёт новую сессию Claude Code, очищая весь предыдущий контекст разговора. Используйте когда хотите начать с чистого листа или контекст слишком вырос. Память агента (<code>hot.md</code> и др.) при этом не удаляется.</div>
+            <div class="cmd-example"><strong>/new</strong> → «Новая сессия начата. Контекст очищен.»</div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="cmd-header" onclick="toggle(this)">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-memory">MEMORY</span>
+              <span class="cmd-code">/compact</span>
+              <span class="cmd-alias">/компакт</span>
+              <span class="cmd-desc">— сжать контекст сессии</span>
+            </div>
+            <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </div>
+          <div class="cmd-body">
+            <div class="cmd-detail">Сжимает историю текущего разговора в краткое резюме, сохраняя суть но освобождая окно контекста. В отличие от <code>/new</code>, тематика и ключевые факты диалога сохраняются.</div>
+            <div class="cmd-example"><strong>/compact</strong> → контекст сжат: «Мы обсуждали деплой на VPS, настроили nginx, следующий шаг — SSL»</div>
+          </div>
+        </div>
+
+        <div class="cmd-card">
+          <div class="cmd-header" onclick="toggle(this)">
+            <div class="cmd-left">
+              <span class="cmd-tag tag-info">INFO</span>
+              <span class="cmd-code">/tasks</span>
+              <span class="cmd-alias">/задачи</span>
+              <span class="cmd-desc">— очередь задач агентов</span>
+            </div>
+            <svg class="expand-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"/></svg>
+          </div>
+          <div class="cmd-body">
+            <div class="cmd-detail">Показывает текущую очередь задач по всем агентам (доступно для Картмана через <code>task_queue</code> MCP). Видно сколько задач в ожидании, выполняются, завершены или упали с ошибкой. Помогает не дублировать делегирование.</div>
+            <div class="cmd-example"><strong>/tasks</strong> → «kenny_devops: 1 in_progress / kyle_research: 0 pending / stan_copy: 2 done»</div>
+          </div>
+        </div>
+
+      </div>
+
+      <h3>Управление агентом при инлайн-упоминании</h3>
+      <p>В форум-группе можно тегнуть любого агента через <code>@username_bot</code>. Если в группе несколько ботов:</p>
+      <ul>
+        <li>Агент с <code>group_require_mention: true</code> отвечает <strong>только когда его тегнули</strong>.</li>
+        <li>Агент с <code>group_require_mention: false</code> (Картман) отвечает на все сообщения, <strong>но молчит</strong> когда тегнут другой бот.</li>
+        <li>Для форум-группы: сообщения в конкретном топике (thread) получают только боты, у которых разрешён этот чат.</li>
+      </ul>
+
+      <h3>Inline-пикер агентов</h3>
+      <p>Начните сообщение с <code>@</code> чтобы вызвать пикер и выбрать агента напрямую. Например, <code>@kyle_research_bot найди...</code> — задача пойдёт сразу Кайлу, минуя Картмана.</p>
+
+      <div class="callout">
+        <strong>Совет:</strong> Используйте тегирование конкретного агента для срочных задач — так вы обходите очередь оркестратора и получаете ответ быстрее.
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- 2. АГЕНТЫ -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <section class="section" id="agents">
+      <h2>Агенты команды</h2>
+      <p>Система построена вокруг <strong>главного оркестратора</strong> (Картман) и пяти специализированных агентов. Каждый агент — отдельный Telegram-бот со своим workspace и профилем задач.</p>
+
+      <div class="agent-grid">
+
+        <div class="agent-card" style="border-color: var(--accent);">
+          <div class="agent-card-header">
+            <div class="agent-avatar" style="background: var(--accent-dim);">🎭</div>
+            <div>
+              <div class="agent-name">Картман [CTO]</div>
+              <div class="agent-username">@cartman_cto_bot</div>
+            </div>
+          </div>
+          <div class="agent-desc">Главный оркестратор. Принимает задачи от оператора, определяет кому делегировать, координирует команду. Отвечает на все сообщения в группе (не требует @тега). Самостоятельно решает стратегию, архитектуру и код.</div>
+          <div class="agent-tags">
+            <span class="agent-tag">Стратегия</span>
+            <span class="agent-tag">Код</span>
+            <span class="agent-tag">Координация</span>
+            <span class="agent-tag">Dispatch</span>
+          </div>
+        </div>
+
+        <div class="agent-card">
+          <div class="agent-card-header">
+            <div class="agent-avatar" style="background: var(--green-dim);">🔍</div>
+            <div>
+              <div class="agent-name">Кайл [Researcher]</div>
+              <div class="agent-username">@kyle_research_bot</div>
+            </div>
+          </div>
+          <div class="agent-desc">Исследователь. Веб-ресёрч, YouTube-саммари, Instagram-разборы, анализ рынка и конкурентов, сравнение вариантов. Работает через субагентов: research_agent, instagram_agent, analysis_agent.</div>
+          <div class="agent-tags">
+            <span class="agent-tag">Веб-ресёрч</span>
+            <span class="agent-tag">YouTube</span>
+            <span class="agent-tag">Instagram</span>
+            <span class="agent-tag">Анализ</span>
+          </div>
+        </div>
+
+        <div class="agent-card">
+          <div class="agent-card-header">
+            <div class="agent-avatar" style="background: var(--yellow-dim);">🔧</div>
+            <div>
+              <div class="agent-name">Кенни [DevOps]</div>
+              <div class="agent-username">@kenny_devops_bot</div>
+            </div>
+          </div>
+          <div class="agent-desc">DevOps-инженер. Деплой (Vercel, VPS, Docker), CI/CD, серверная инфраструктура, nginx, SSL, git commit/push, bash-скрипты. Все команды и конфиги — в code-блоках.</div>
+          <div class="agent-tags">
+            <span class="agent-tag">Деплой</span>
+            <span class="agent-tag">Docker</span>
+            <span class="agent-tag">CI/CD</span>
+            <span class="agent-tag">Git</span>
+          </div>
+        </div>
+
+        <div class="agent-card">
+          <div class="agent-card-header">
+            <div class="agent-avatar" style="background: var(--purple-dim);">✍️</div>
+            <div>
+              <div class="agent-name">Стэн [Copywriter]</div>
+              <div class="agent-username">@stan_copy_bot</div>
+            </div>
+          </div>
+          <div class="agent-desc">Копирайтер. Статьи, описания, посты, captions, тексты для карточек товаров, лендингов и любого контента. Работает в связке с Кайлом: сначала ресёрч — потом текст.</div>
+          <div class="agent-tags">
+            <span class="agent-tag">Тексты</span>
+            <span class="agent-tag">Статьи</span>
+            <span class="agent-tag">Карточки</span>
+            <span class="agent-tag">Посты</span>
+          </div>
+        </div>
+
+        <div class="agent-card">
+          <div class="agent-card-header">
+            <div class="agent-avatar" style="background: var(--red-dim);">📱</div>
+            <div>
+              <div class="agent-name">Рэнди [SMM]</div>
+              <div class="agent-username">@randy_smm_bot</div>
+            </div>
+          </div>
+          <div class="agent-desc">SMM-менеджер. Контент-план, посты для соцсетей, оформление, публикация. Знает форматы и тренды Instagram, Telegram, VK.</div>
+          <div class="agent-tags">
+            <span class="agent-tag">Контент-план</span>
+            <span class="agent-tag">Instagram</span>
+            <span class="agent-tag">Telegram</span>
+          </div>
+        </div>
+
+        <div class="agent-card">
+          <div class="agent-card-header">
+            <div class="agent-avatar" style="background: var(--green-dim);">🧸</div>
+            <div>
+              <div class="agent-name">Баттерс [Personal]</div>
+              <div class="agent-username">@butters_pa_bot</div>
+            </div>
+          </div>
+          <div class="agent-desc">Личный ассистент. Напоминания, личная организация, планирование, задачи не относящиеся к бизнесу. Используется в личных чатах.</div>
+          <div class="agent-tags">
+            <span class="agent-tag">Напоминания</span>
+            <span class="agent-tag">Планирование</span>
+            <span class="agent-tag">Личные задачи</span>
+          </div>
+        </div>
+
+      </div>
+
+      <h3>Модели по агентам</h3>
+      <table class="tbl">
+        <thead><tr><th>Агент</th><th>Модель</th><th>Timeout</th></tr></thead>
+        <tbody>
+          <tr><td>cartman_cto</td><td><code>claude-sonnet-4-6</code></td><td>300 с</td></tr>
+          <tr><td>butters_pa</td><td><code>claude-sonnet-4-6</code></td><td>300 с</td></tr>
+          <tr><td>kenny_devops</td><td><code class="badge-purple" style="border: none; background: var(--purple-dim); color: var(--purple)">claude-opus-4-7</code></td><td>300 с</td></tr>
+          <tr><td>randy_smm</td><td><code>claude-sonnet-4-6</code></td><td>300 с</td></tr>
+          <tr><td>kyle_research</td><td><code>claude-sonnet-4-6</code></td><td>300 с</td></tr>
+          <tr><td>stan_copy</td><td><code>claude-sonnet-4-6</code></td><td>300 с</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- 3. DISPATCH -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <section class="section" id="dispatch">
+      <h2>Dispatch между агентами</h2>
+      <p>Агенты общаются через MCP-инструмент <code>dispatch_to_agent</code>. Это <strong>fire-and-forget</strong>: диспатчер не ждёт ответа — целевой агент получает задачу и отвечает оператору напрямую в Telegram.</p>
+
+      <div class="dispatch-box">
+        <div>
+          <span class="node">Оператор</span>
+          <span class="arrow">→</span>
+          <span class="node main-node">Картман [CTO]</span>
+        </div>
+        <div style="font-size: 20px; line-height: 1.4;">↙ &nbsp;&nbsp; ↓ &nbsp;&nbsp; ↘</div>
+        <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+          <span class="node">Кайл</span>
+          <span class="node">Кенни</span>
+          <span class="node">Стэн</span>
+          <span class="node">Рэнди</span>
+          <span class="node">Баттерс</span>
+        </div>
+        <div style="font-size: 12px; margin-top: 12px; color: var(--text-muted)">↓ каждый отвечает оператору напрямую в топик</div>
+      </div>
+
+      <h3>Правила делегирования</h3>
+      <ul>
+        <li>Делегируй когда задача явно в зоне агента. Не дроби простые задачи.</li>
+        <li>Параллельное делегирование: несколько независимых задач → нескольким агентам сразу.</li>
+        <li>Смешанная задача (ресёрч + текст) → сначала <code>kyle_research</code>, потом <code>stan_copy</code> с результатом.</li>
+        <li><strong>Не диспатчи</strong> результат обратно оркестратору «для информации» — лишний шум.</li>
+      </ul>
+
+      <h3>Мониторинг задач (task_queue)</h3>
+      <p>Картман имеет доступ к MCP <code>task_queue</code> с тремя методами:</p>
+      <table class="tbl">
+        <thead><tr><th>Метод</th><th>Описание</th></tr></thead>
+        <tbody>
+          <tr><td class="tbl-key">tasks_summary(agent?, since?)</td><td>Быстрая сводка по агентам: pending / in_progress / done / failed</td></tr>
+          <tr><td class="tbl-key">get_tasks(agent?, status?, limit?)</td><td>Список задач с фильтрами</td></tr>
+          <tr><td class="tbl-key">get_task(task_id)</td><td>Одна задача + полная история статусов</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- 4. WORKSPACE -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <section class="section" id="workspace">
+      <h2>Workspace</h2>
+      <p>Каждый агент живёт в своём изолированном workspace — директории с кодом, инструкциями и данными.</p>
+
+      <div class="file-tree">
+        <span class="dir">workspaces/</span><br>
+        &nbsp;&nbsp;<span class="dir">cartman_cto/</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">CLAUDE.md</span> <span class="note">← инструкции агента (роль, команда, роутинг)</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">data/</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">memory/</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">hot.md</span> <span class="note">← события последних ~24ч</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">warm.md</span> <span class="note">← события за ~14 дней</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="file">cold.md</span> <span class="note">← долгосрочный архив (summary)</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">archive/</span> <span class="note">← детальные архивные записи</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">inbox/</span> <span class="note">← файлы, прикреплённые оператором</span><br>
+        &nbsp;&nbsp;<span class="dir">kyle_research/</span><br>
+        &nbsp;&nbsp;<span class="dir">kenny_devops/</span><br>
+        &nbsp;&nbsp;<span class="dir">… (по одному на каждого агента)</span>
+      </div>
+
+      <h3>CLAUDE.md — инструкции агента</h3>
+      <p>Главный файл конфигурации агента. Начинается с <code>@../../CLAUDE.md</code> (включает общую базу), затем добавляет:</p>
+      <ul>
+        <li><strong>Роль</strong> — кто этот агент, как себя ведёт</li>
+        <li><strong>Зоны ответственности</strong> — какие задачи берёт</li>
+        <li><strong>Память</strong> — правила работы с hot/warm/cold</li>
+        <li><strong>Субагенты и инструменты</strong> — что использует для работы</li>
+      </ul>
+
+      <h3>Папка inbox</h3>
+      <p>Файлы, которые оператор прикрепляет к сообщению в Telegram, автоматически сохраняются в <code>data/inbox/</code> соответствующего агента. Агент видит это в метаданных сообщения и может читать файлы через <code>Read</code>.</p>
+
+      <div class="callout warn">
+        <strong>Важно:</strong> Воркспейс создаётся автоматически при создании нового бота. После создания нужен перезапуск gateway: <code>stop.bat</code> → <code>start.bat</code>.
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- 5. ПАМЯТЬ -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <section class="section" id="memory">
+      <h2>Память агента</h2>
+      <p>Система памяти агента устроена по принципу временных слоёв — от горячего (текущий день) до холодного архива. <strong>Память не инлайнится автоматически</strong> — агент читает её только когда нужен контекст прошлого.</p>
+
+      <div class="timeline">
+        <div class="tl-item tl-hot">
+          <div class="tl-name">🔴 hot.md — последние 24 часа</div>
+          <div class="tl-meta">Читается когда оператор спрашивает «что мы обсуждали сегодня» или после рестарта gateway. Самые свежие события и решения.</div>
+        </div>
+        <div class="tl-item tl-warm">
+          <div class="tl-name">🟡 warm.md — до 14 дней</div>
+          <div class="tl-meta">Средний горизонт. Читается при вопросах «что было на прошлой неделе». Агрегирует ключевые события из hot за период.</div>
+        </div>
+        <div class="tl-item tl-cold">
+          <div class="tl-name">🔵 cold.md — долгосрочный архив</div>
+          <div class="tl-meta">Summary важных решений, проектов, договорённостей. Читается при вопросах «что было месяц назад» или при онбординге нового контекста.</div>
+        </div>
+        <div class="tl-item tl-arch">
+          <div class="tl-name">🟣 archive/*.md — детальные архивы</div>
+          <div class="tl-meta">Полные записи по конкретным проектам, задачам, кейсам. Хранятся неограниченно. Индексируются через cold.md.</div>
+        </div>
+      </div>
+
+      <div class="callout ok">
+        <strong>Принцип:</strong> Внутри одной сессии Claude Code сам держит непрерывный контекст через SDK session resume. Читай память только если оператор явно спрашивает про прошлое или после рестарта.
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- 6. СОЗДАНИЕ БОТА -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <section class="section" id="createbot">
+      <h2>Создать нового бота</h2>
+      <p>Система поддерживает динамическое создание новых агентов прямо из Telegram через команду <code>/createbot</code>.</p>
+
+      <h3>Как создать</h3>
+      <ol class="steps">
+        <li>
+          <div class="step-content">
+            <div class="step-title">Отправьте команду оркестратору</div>
+            <div class="step-desc">Напишите Картману: <code>/createbot имя_агента</code>. Например: <code>/createbot marketing_agent</code></div>
+          </div>
+        </li>
+        <li>
+          <div class="step-content">
+            <div class="step-title">Получите deep link</div>
+            <div class="step-desc">Система генерирует deep link через Telegram Bot API 9.6 (Bot Management Mode). Вам придёт ссылка вида <code>t.me/BotFather?start=...</code></div>
+          </div>
+        </li>
+        <li>
+          <div class="step-content">
+            <div class="step-title">Нажмите «Создать» в @BotFather</div>
+            <div class="step-desc">Откройте deep link → BotFather предложит создать бота → нажмите кнопку. Новый бот автоматически регистрируется в системе.</div>
+          </div>
+        </li>
+        <li>
+          <div class="step-content">
+            <div class="step-title">Автоматическая настройка</div>
+            <div class="step-desc">Gateway автоматически добавляет агента в <code>config/agents.json</code> с дефолтами: <code>allowlist</code> только для создателя, <code>group_require_mention: true</code>. Создаётся workspace <code>workspaces/имя/</code> с базовым CLAUDE.md.</div>
+          </div>
+        </li>
+        <li>
+          <div class="step-content">
+            <div class="step-title">Перезапустите gateway</div>
+            <div class="step-desc">Выполните <code>stop.bat</code> → <code>start.bat</code> (или аналогичные <code>.command</code> на macOS). После рестарта новый агент активен.</div>
+          </div>
+        </li>
+      </ol>
+
+      <div class="callout info">
+        <strong>Под капотом:</strong> Используется Telegram Bot API 9.6 с Bot Management Mode. Команда генерирует специальный deep link, который при переходе в BotFather автоматически регистрирует нового бота и возвращает токен в систему — без ручного копирования токена.
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- 7. АВТОМАТИЗАЦИИ -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <section class="section" id="automations">
+      <h2>Автоматизации</h2>
+      <p>ClaudeAgent поддерживает несколько механизмов автоматизации — от хуков на события до полноценных cron-задач.</p>
+
+      <h3>Хуки (hooks)</h3>
+      <p>Хуки в <code>.claude/settings.json</code> позволяют выполнять действия <strong>автоматически при событиях</strong> Claude Code: до/после выполнения инструмента, при старте/остановке агента и т.д.</p>
+
+      <div class="code-block-wrap">
+        <pre><code>{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write",
+        "hooks": [{ "type": "command", "command": "git add -A" }]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [{ "type": "command", "command": "notify-send 'Агент завершил задачу'" }]
+      }
+    ]
+  }
+}</code></pre>
+        <button class="code-copy-btn" onclick="copyCode(this)">Копировать</button>
+      </div>
+
+      <h3>Cron-задачи (расписание)</h3>
+      <p>Через скилл <code>/schedule</code> можно создавать задачи по расписанию — агент будет запускаться автоматически в заданное время.</p>
+
+      <div class="info-grid">
+        <div class="info-card">
+          <div class="info-card-icon">⏰</div>
+          <div class="info-card-title">Ежедневный отчёт</div>
+          <div class="info-card-text">Агент собирает метрики каждое утро в 9:00 и присылает сводку в нужный топик</div>
+        </div>
+        <div class="info-card">
+          <div class="info-card-icon">📊</div>
+          <div class="info-card-title">Мониторинг конкурентов</div>
+          <div class="info-card-text">Раз в час проверяет выдачу WB/Ozon и присылает алерт при изменениях</div>
+        </div>
+        <div class="info-card">
+          <div class="info-card-icon">📦</div>
+          <div class="info-card-title">Прогноз закупок</div>
+          <div class="info-card-text">По понедельникам анализирует остатки и формирует рекомендации по поставкам</div>
+        </div>
+        <div class="info-card">
+          <div class="info-card-icon">🔔</div>
+          <div class="info-card-title">Push-уведомления</div>
+          <div class="info-card-text">Агент может самостоятельно присылать уведомления через Telegram при наступлении события</div>
+        </div>
+      </div>
+
+      <h3>Команды планировщика</h3>
+      <table class="tbl">
+        <thead><tr><th>Команда</th><th>Описание</th></tr></thead>
+        <tbody>
+          <tr><td class="tbl-key">/schedule</td><td>Создать или управлять расписанием. Синтаксис cron или естественный язык («каждый день в 9»)</td></tr>
+          <tr><td class="tbl-key">/loop [интервал] [задача]</td><td>Запустить задачу в цикле с заданным интервалом. Пример: <code>/loop 5m /status</code></td></tr>
+          <tr><td class="tbl-key">CronCreate / CronList / CronDelete</td><td>MCP-инструменты для управления cron прямо в коде агента</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout">
+        <strong>Правило:</strong> Автоматические поведения («каждый раз когда X», «перед/после Y») требуют хуков в <code>settings.json</code> — агент не может запомнить их просто через чат. Используйте скилл <code>/update-config</code> для настройки.
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- 8. ИНТЕГРАЦИИ -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <section class="section" id="integrations">
+      <h2>Интеграции со сторонними сервисами</h2>
+      <p>Система подключена к ряду внешних сервисов через MCP (Model Context Protocol) и встроенные инструменты.</p>
+
+      <div class="int-grid">
+
+        <div class="int-card">
+          <div class="int-icon">🎭</div>
+          <div class="int-info">
+            <div class="int-name">Playwright (браузер)</div>
+            <div class="int-desc">Полноценный браузер для автоматизации: регистрация, логин, заполнение форм, скриншоты, парсинг SPA. Команды: <code>playwright screenshot/pdf/codegen &lt;url&gt;</code></div>
+          </div>
+        </div>
+
+        <div class="int-card">
+          <div class="int-icon">📅</div>
+          <div class="int-info">
+            <div class="int-name">Google Calendar</div>
+            <div class="int-desc">Создание, редактирование и просмотр событий. Подключается через OAuth MCP. Баттерс использует для личного планирования.</div>
+          </div>
+        </div>
+
+        <div class="int-card">
+          <div class="int-icon">📧</div>
+          <div class="int-info">
+            <div class="int-name">Gmail</div>
+            <div class="int-desc">Чтение, отправка и поиск писем через MCP. Аутентификация через OAuth 2.0. Полезно для автоматических уведомлений и обработки входящих.</div>
+          </div>
+        </div>
+
+        <div class="int-card">
+          <div class="int-icon">📝</div>
+          <div class="int-info">
+            <div class="int-name">Notion</div>
+            <div class="int-desc">Полный CRUD: создание страниц, баз данных, комментариев, поиск, обновление. Идеален для хранения базы знаний и задач команды.</div>
+          </div>
+        </div>
+
+        <div class="int-card">
+          <div class="int-icon">▲</div>
+          <div class="int-info">
+            <div class="int-name">Vercel</div>
+            <div class="int-desc">Деплой, мониторинг проектов, логи, домены. Кенни использует для выкатки фронтенда и Mini App.</div>
+          </div>
+        </div>
+
+        <div class="int-card">
+          <div class="int-icon">📸</div>
+          <div class="int-info">
+            <div class="int-name">Instagram (HikerAPI)</div>
+            <div class="int-desc">Разбор рилсов, каруселей, профилей блогеров. Транскрибация видео, метрики, комментарии. Кайл использует instagram_agent.</div>
+          </div>
+        </div>
+
+        <div class="int-card">
+          <div class="int-icon">🤖</div>
+          <div class="int-info">
+            <div class="int-name">Telegram Bot API</div>
+            <div class="int-desc">Отправка файлов через <code>telegram_send_file</code>. Голосовые сообщения транскрибируются автоматически через ElevenLabs Scribe v2.</div>
+          </div>
+        </div>
+
+        <div class="int-card">
+          <div class="int-icon">🔌</div>
+          <div class="int-info">
+            <div class="int-name">MCP (любой сервис)</div>
+            <div class="int-desc">Подключите любой MCP-сервер: базы данных, API маркетплейсов, CRM, аналитику. Добавьте в <code>mcp_servers</code> агента в agents.json.</div>
+          </div>
+        </div>
+
+      </div>
+
+      <h3>Когда использовать браузер vs WebFetch</h3>
+      <table class="tbl">
+        <thead><tr><th>Ситуация</th><th>Инструмент</th></tr></thead>
+        <tbody>
+          <tr><td>Статичная страница, только чтение (статья, FAQ, карточка товара)</td><td><code>WebFetch</code> — быстро и дёшево</td></tr>
+          <tr><td>Нужны действия: логин, форма, кнопки, SPA с JS-навигацией</td><td><strong>Playwright</strong> — единственный вариант</td></tr>
+          <tr><td>Скриншот страницы</td><td><code>playwright screenshot &lt;url&gt; out.png</code></td></tr>
+          <tr><td>Записать сценарий кликов</td><td><code>playwright codegen &lt;url&gt;</code></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- 9. МАРКЕТПЛЕЙСЫ -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <section class="section" id="marketplace">
+      <h2>Кейсы для маркетплейсов WB / Ozon</h2>
+      <p>23 реальных кейса автоматизации для продавцов на Wildberries и Ozon — от мониторинга выдачи до генерации фото и видео. Каждый кейс реализуем через агентов ClaudeAgent.</p>
+
+      <div class="callout ok">
+        <strong>Источник:</strong> Видео «Какие функции взял ИИ у меня в бизнесе» — канал «Про маркетплейс». Разобрано и адаптировано для реализации через ClaudeAgent.
+      </div>
+
+      <div class="case-grid">
+
+        <div class="case-card">
+          <div class="case-num">Кейс 01</div>
+          <div class="case-title">Анализ кабинета WB / Ozon</div>
+          <div class="case-what">Агент заходит в личный кабинет маркетплейса, выгружает ключевые метрики и формирует сводный отчёт. Заменяет аналитика за 100–120 тыс./мес.</div>
+          <div class="case-how"><strong>Реализация:</strong> Playwright-агент по расписанию логинится в кабинет, выгружает данные, кладёт в Google Sheets. Запускается Кенни через cron.</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-num">Кейс 02</div>
+          <div class="case-title">Сравнение карточек конкурентов</div>
+          <div class="case-what">Парсинг и сравнение до 600 артикулов конкурентов (фото, описания, цены, воронки, отзывы). Результат — Excel-отчёт за несколько часов.</div>
+          <div class="case-how"><strong>Реализация:</strong> Кайл через Playwright парсит выдачу WB по категории. Стэн формирует структурированный сравнительный отчёт.</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-num">Кейс 03</div>
+          <div class="case-title">Мониторинг отзывов и вопросов</div>
+          <div class="case-what">Регулярный сбор отзывов и вопросов по своим товарам и товарам конкурентов. Выявление болей покупателей, рекомендации по доработке.</div>
+          <div class="case-how"><strong>Реализация:</strong> Кайл по расписанию парсит отзывы, складывает в базу знаний. Накапливает «бигдату» и строит выжимку инсайтов.</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-num">Кейс 04</div>
+          <div class="case-title">Маркетинговое исследование ЦА</div>
+          <div class="case-what">Полный анализ целевой аудитории: отзывы, форумы, конкуренты, портреты покупателей. Готовый маркетинговый брифинг по нише.</div>
+          <div class="case-how"><strong>Реализация:</strong> Кайл (research_agent) получает нишу, проводит веб-поиск + парсинг WB, возвращает структурированный отчёт по ЦА.</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-num">Кейс 05</div>
+          <div class="case-title">Прогноз спроса и закупок</div>
+          <div class="case-what">Подключение к аналитическим сервисам (Поставщик.Онлайн, Huntera), данные по складам WB. Прогноз сколько товара и на какой склад везти.</div>
+          <div class="case-how"><strong>Реализация:</strong> Агент через API сервисов аналитики получает данные, применяет модель сезонности, выдаёт рекомендации по поставкам.</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-num">Кейс 06</div>
+          <div class="case-title">SEO-тексты для карточек</div>
+          <div class="case-what">Генерация заголовков, описаний, буллетов, характеристик с учётом SEO-запросов WB/Ozon. Несколько вариантов под разные гипотезы.</div>
+          <div class="case-how"><strong>Реализация:</strong> Стэн получает артикул и ключевые смыслы, генерирует варианты карточки, кладёт в Google Sheets для выбора.</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-num">Кейс 07</div>
+          <div class="case-title">Визуальный контент карточек</div>
+          <div class="case-what">Генерация фото через нейросети вместо фотосессий. Пример: фотосессия обошлась в 800 тыс. руб. — нейросети дали аналог за 10–20 тыс.</div>
+          <div class="case-how"><strong>Реализация:</strong> Агент генерирует промты для Midjourney / GPT Image по описанию товара, получает изображения через API.</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-num">Кейс 08</div>
+          <div class="case-title">Видеоконтент для карточек</div>
+          <div class="case-what">Генерация видео для карточки товара и рекламных роликов через Veo3, Kling, Sora — без съёмочной команды.</div>
+          <div class="case-how"><strong>Реализация:</strong> Агент генерирует сценарий ролика, передаёт промты в API видеогенератора, уведомляет оператора о готовности.</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-num">Кейс 09</div>
+          <div class="case-title">Еженедельные отчёты</div>
+          <div class="case-what">Автоматический сбор ключевых метрик (продажи, остатки, позиции, ДДС) и отправка сводки перед планёркой каждую неделю.</div>
+          <div class="case-how"><strong>Реализация:</strong> Кенни настраивает cron-триггер. Кайл собирает данные. Картман формирует отчёт и отправляет в нужный топик.</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-num">Кейс 10</div>
+          <div class="case-title">Мониторинг конкурентов в реальном времени</div>
+          <div class="case-what">Раз в час проверяет выдачу WB: изменение цен, замена фото, новые игроки, смена позиций. Мгновенный алерт при изменениях.</div>
+          <div class="case-how"><strong>Реализация:</strong> Playwright-агент по cron сравнивает снимки выдачи, при изменениях диспатчит уведомление в Telegram.</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-num">Кейс 11</div>
+          <div class="case-title">Мониторинг позиций в выдаче WB</div>
+          <div class="case-what">Ежедневное отслеживание позиций своих артикулов по ключевым запросам. Алерт при значимом падении или росте.</div>
+          <div class="case-how"><strong>Реализация:</strong> Playwright-парсинг выдачи WB по заданным запросам, сравнение с предыдущим снапшотом, алерт при отклонении.</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-num">Кейс 12</div>
+          <div class="case-title">Автоответы покупателям</div>
+          <div class="case-what">Агент отвечает на вопросы в WB/Ozon и в Telegram как живой менеджер. Отрабатывает возражения на основе базы знаний о товаре.</div>
+          <div class="case-how"><strong>Реализация:</strong> Агент через API WB получает новые вопросы, генерирует ответы. Модерация перед отправкой настраивается опционально.</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-num">Кейс 13</div>
+          <div class="case-title">Анализ сезонности новой ниши</div>
+          <div class="case-what">По заданной нише — прогноз сезонности, анализ динамики рынка, рекомендации когда входить, а когда выводить товар.</div>
+          <div class="case-how"><strong>Реализация:</strong> Кайл через Wordstat, MPStats, Moneyplace (Playwright) строит сезонную модель и выдаёт тайминг входа.</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-num">Кейс 14</div>
+          <div class="case-title">YouTube → контент-идеи</div>
+          <div class="case-what">Скидываете YouTube-ссылку → бот транскрибирует, пишет анонс, генерирует идеи для постов. Всё за 5–10 минут.</div>
+          <div class="case-how"><strong>Реализация:</strong> Уже реализовано в ClaudeAgent! Кайл получает ссылку, скачивает субтитры через yt-dlp, делает саммари и идеи.</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-num">Кейс 15</div>
+          <div class="case-title">Анализ рабочих чатов</div>
+          <div class="case-what">Выгрузка чата с клиентами → анализ болей и запросов → краткая выжимка актуальных проблем с цитатами.</div>
+          <div class="case-how"><strong>Реализация:</strong> Кайл получает экспорт чата (txt/json), кластеризует темы через LLM, выдаёт топ-болей по частоте.</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-num">Кейс 16</div>
+          <div class="case-title">Поиск расхождений в финансах</div>
+          <div class="case-what">Загружаете ДДС и PnL → агент находит расхождения и локализует ошибку за минуты (вместо часов работы финансиста).</div>
+          <div class="case-how"><strong>Реализация:</strong> Картман принимает Excel/CSV файлы из inbox, строит сравнительную модель, указывает конкретную строку с расхождением.</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-num">Кейс 17</div>
+          <div class="case-title">HR: скрининг резюме</div>
+          <div class="case-what">Агент проверяет входящие резюме по критериям, ранжирует кандидатов. Параллельно — генерация текстов вакансий по голосовой диктовке.</div>
+          <div class="case-how"><strong>Реализация:</strong> Баттерс принимает PDF-резюме из inbox, проверяет по чеклисту. Голос → транскрипция → Стэн структурирует вакансию.</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-num">Кейс 18</div>
+          <div class="case-title">База знаний и онбординг</div>
+          <div class="case-what">Записи зумов, регламенты, курсы → единая база знаний. Новый сотрудник задаёт вопросы — агент отвечает со ссылкой на источник.</div>
+          <div class="case-how"><strong>Реализация:</strong> Агент с базой знаний в markdown/Obsidian принимает вопрос, ищет по базе, возвращает релевантный ответ.</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-num">Кейс 19</div>
+          <div class="case-title">Генерация регламентов</div>
+          <div class="case-what">Загружаете презентацию или голос → агент структурирует в регламент с дедлайнами, таблицами Ганта, чеклистами.</div>
+          <div class="case-how"><strong>Реализация:</strong> Кайл анализирует транскрипт/слайды. Стэн строит структурированный документ по шаблону + таблица Ганта в Google Sheets.</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-num">Кейс 20</div>
+          <div class="case-title">Технический анализ продукта</div>
+          <div class="case-what">Агент разбирается в технических деталях товара (лекала, конструкция, микросхемы) — помогает прийти к специалисту с готовыми вопросами.</div>
+          <div class="case-how"><strong>Реализация:</strong> Кайл получает описание задачи доработки товара, проводит технический поиск, выдаёт структурированные рекомендации.</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-num">Кейс 21</div>
+          <div class="case-title">Кастомные инструменты (вайб-кодинг)</div>
+          <div class="case-what">Собственные парсеры, репрайсеры, дашборды, боты — вместо покупки подписок. Пример: сервис сравнения 600 артикулов за один день.</div>
+          <div class="case-how"><strong>Реализация:</strong> Картман описывает ТЗ → пишет Python-скрипт → Кенни деплоит. Оператор описывает задачу голосом — получает готовый инструмент.</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-num">Кейс 22</div>
+          <div class="case-title">Лендинг для найма</div>
+          <div class="case-what">Страница найма с нестандартной воронкой отбора — быстро и дёшево, без HH.ru. Результаты формы автоматически скринятся агентом.</div>
+          <div class="case-how"><strong>Реализация:</strong> Картман генерирует HTML/CSS страницу с формой. Кенни деплоит. Баттерс скринит заявки по чеклисту.</div>
+        </div>
+
+        <div class="case-card">
+          <div class="case-num">Кейс 23</div>
+          <div class="case-title">Обучение агента на вашем контенте</div>
+          <div class="case-what">Загружаете весь YouTube-канал или курс → агент становится «экспертом по маркетплейсам» и даёт точечные советы по вашей методологии.</div>
+          <div class="case-how"><strong>Реализация:</strong> yt-dlp скачивает субтитры всего канала → транскрипты в базу знаний → Кайл использует её как контекст при ресёрче.</div>
+        </div>
+
+      </div>
+
+      <div class="callout info" style="margin-top: 24px;">
+        <strong>Как начать:</strong> Напишите Картману описание задачи — он определит какие агенты подключить и выстроит пайплайн. Большинство кейсов реализуются комбинацией Кайл (данные) + Стэн (текст) + Кенни (деплой автоматизации).
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  /* ── Toggle cmd card ─────────────────────────────────────────── */
+  function toggle(header) {
+    header.closest('.cmd-card').classList.toggle('expanded');
+  }
+
+  /* ── Copy code ───────────────────────────────────────────────── */
+  function copyCode(btn) {
+    const pre = btn.closest('.code-block-wrap').querySelector('pre');
+    navigator.clipboard.writeText(pre.innerText).then(() => {
+      btn.classList.add('copied');
+      btn.textContent = '✓ Скопировано';
+      setTimeout(() => { btn.classList.remove('copied'); btn.textContent = 'Копировать'; }, 2000);
+    });
+  }
+
+  /* ── Mobile nav ──────────────────────────────────────────────── */
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+  const navToggle = document.getElementById('navToggle');
+
+  navToggle?.addEventListener('click', () => {
+    sidebar.classList.toggle('open');
+    overlay.classList.toggle('show');
+  });
+
+  overlay?.addEventListener('click', () => {
+    sidebar.classList.remove('open');
+    overlay.classList.remove('show');
+  });
+
+  /* ── Active nav link on scroll ───────────────────────────────── */
+  const sections = document.querySelectorAll('.section[id]');
+  const navLinks = document.querySelectorAll('.nav-link');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(l => l.classList.remove('active'));
+        const link = document.querySelector(`.nav-link[href="#${entry.target.id}"]`);
+        if (link) link.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+
+  sections.forEach(s => observer.observe(s));
+</script>
+
+</body>
+</html>
