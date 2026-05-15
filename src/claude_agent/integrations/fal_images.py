@@ -1,9 +1,9 @@
 """Fal.ai integration — generate Wildberries product card images via GPT Image 2.
 
-This module wraps the ``fal-ai/gpt-image-2/image-to-image`` endpoint with the
-fixed knobs we want for WB product cards: vertical 3:4 aspect (768×1024),
-``quality=low`` (cheap iteration tier), and the reference image is the
-product photo the operator sent.
+This module wraps the ``fal-ai/gpt-image-2`` endpoint with the fixed knobs we
+want for WB product cards: vertical 3:4 aspect (768×1024), ``quality=low``
+(cheap iteration tier), and a single reference image (the product photo the
+operator sent) passed via ``image_url``.
 
 Authentication
 --------------
@@ -65,10 +65,11 @@ __all__ = [
 
 # ── Fixed parameters per the operator's spec ──────────────────────────────
 
-# Image-to-image variant of GPT Image 2 — the text-only endpoint is at
-# "fal-ai/gpt-image-2" (no suffix); the suffix below routes through the
-# editing pipeline that accepts ``image_urls``.
-MODEL_ID = "fal-ai/gpt-image-2/image-to-image"
+# Single endpoint handles both text-to-image and image-to-image based on
+# whether ``image_url`` is present in the arguments. Verified working
+# with the un-suffixed model id; the ``/image-to-image`` variant returned
+# a routing error in practice.
+MODEL_ID = "fal-ai/gpt-image-2"
 
 # Vertical 3:4 — closest fal preset to WB's required 3:4 / 900×1200 grid.
 # 768×1024 is the standard portrait_4_3 preset (same aspect, 16-multiple).
@@ -157,11 +158,13 @@ def generate_product_image(
     Notes
     -----
     Fixed parameters baked in (matching the operator's spec for WB cards):
-        * model: ``fal-ai/gpt-image-2/image-to-image``
+        * model: ``fal-ai/gpt-image-2``
         * quality: ``low``
         * image_size: ``portrait_4_3`` (768×1024, vertical 3:4)
+        * image_url: <uploaded reference> (single string, not array)
         * num_images: 1
-        * output_format: ``png``
+
+    The model returns PNG by default, so we don't pass ``output_format``.
     """
     _ensure_credentials()
 
@@ -193,11 +196,10 @@ def generate_product_image(
             MODEL_ID,
             arguments={
                 "prompt": prompt,
-                "image_urls": [image_url],
+                "image_url": image_url,
                 "image_size": IMAGE_SIZE,
                 "quality": QUALITY,
                 "num_images": 1,
-                "output_format": "png",
             },
             with_logs=False,
             on_queue_update=_queue_cb,
