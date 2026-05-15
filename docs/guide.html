@@ -889,11 +889,69 @@
           </div>
         </div>
 
-        <div class="int-card">
+        <div class="int-card" style="grid-column: span 2;">
           <div class="int-icon">📸</div>
           <div class="int-info">
-            <div class="int-name">Instagram (HikerAPI)</div>
-            <div class="int-desc">Разбор рилсов, каруселей, профилей блогеров. Транскрибация видео, метрики, комментарии. Кайл использует instagram_agent.</div>
+            <div class="int-name">Instagram — HikerAPI</div>
+            <div class="int-desc" style="margin-bottom: 10px;">Полноценная работа с Instagram через HikerAPI без браузера — API отдаёт данные напрямую. Используется через субагент <code>instagram_agent</code> в рамках Кайла.</div>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+              <span style="font-size:11.5px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border); color: var(--text-muted); background: var(--bg3);">Поиск рилсов по теме</span>
+              <span style="font-size:11.5px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border); color: var(--text-muted); background: var(--bg3);">Разбор конкретного поста/Reel</span>
+              <span style="font-size:11.5px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border); color: var(--text-muted); background: var(--bg3);">Анализ профиля блогера</span>
+              <span style="font-size:11.5px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border); color: var(--text-muted); background: var(--bg3);">Похожие блогеры</span>
+              <span style="font-size:11.5px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border); color: var(--text-muted); background: var(--bg3);">Метрики и ER</span>
+              <span style="font-size:11.5px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border); color: var(--text-muted); background: var(--bg3);">Транскрибация видео</span>
+              <span style="font-size:11.5px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border); color: var(--text-muted); background: var(--bg3);">Анализ карусели по кадрам</span>
+              <span style="font-size:11.5px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border); color: var(--text-muted); background: var(--bg3);">Комментарии</span>
+            </div>
+            <table style="width:100%; border-collapse: collapse; font-size: 12.5px;">
+              <thead><tr style="border-bottom: 1px solid var(--border);">
+                <th style="text-align:left; padding: 4px 8px; color: var(--text-muted); font-weight: 600; font-size: 11px; text-transform: uppercase;">Кейс</th>
+                <th style="text-align:left; padding: 4px 8px; color: var(--text-muted); font-weight: 600; font-size: 11px; text-transform: uppercase;">Описание</th>
+              </tr></thead>
+              <tbody>
+                <tr><td style="padding: 5px 8px; color: var(--accent); white-space: nowrap;">SMM-ресёрч</td><td style="padding: 5px 8px; color: var(--text-muted);">Рэнди находит топ рилсов в нише, анализирует хуки, структуру, вовлечённость — и строит контент-план на основе реальных данных.</td></tr>
+                <tr><td style="padding: 5px 8px; color: var(--accent); white-space: nowrap;">Анализ блогеров</td><td style="padding: 5px 8px; color: var(--text-muted);">Кайл проверяет профиль блогера: подписчики, ER, тематика, похожие аккаунты — для подбора под рекламную интеграцию.</td></tr>
+                <tr><td style="padding: 5px 8px; color: var(--accent); white-space: nowrap;">Разбор вирусного поста</td><td style="padding: 5px 8px; color: var(--text-muted);">Транскрибация Reel + анализ подписи, музыки, метрик — понять почему видео залетело и воспроизвести паттерн.</td></tr>
+                <tr><td style="padding: 5px 8px; color: var(--accent); white-space: nowrap;">Мониторинг конкурентов</td><td style="padding: 5px 8px; color: var(--text-muted);">Регулярный сбор новых постов конкурентов: что публикуют, с каким ER, какие темы набирают охват.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="int-card" style="grid-column: span 2;">
+          <div class="int-icon">📥</div>
+          <div class="int-info">
+            <div class="int-name">yt-dlp — скачивание медиа</div>
+            <div class="int-desc" style="margin-bottom: 10px;"><code>yt-dlp</code> — мощный CLI-инструмент для скачивания видео, аудио и субтитров с YouTube и 1000+ платформ (Vimeo, TikTok, Twitter/X, VK и др.). Установлен глобально, агенты вызывают его через <code>Bash</code>.</div>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+              <span style="font-size:11.5px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border); color: var(--text-muted); background: var(--bg3);">Субтитры / транскрипция</span>
+              <span style="font-size:11.5px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border); color: var(--text-muted); background: var(--bg3);">Аудио (MP3)</span>
+              <span style="font-size:11.5px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border); color: var(--text-muted); background: var(--bg3);">Видео (MP4)</span>
+              <span style="font-size:11.5px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border); color: var(--text-muted); background: var(--bg3);">Метаданные</span>
+              <span style="font-size:11.5px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border); color: var(--text-muted); background: var(--bg3);">Весь канал</span>
+              <span style="font-size:11.5px; padding: 2px 8px; border-radius: 12px; border: 1px solid var(--border); color: var(--text-muted); background: var(--bg3);">Плейлист</span>
+            </div>
+            <table style="width:100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 10px;">
+              <thead><tr style="border-bottom: 1px solid var(--border);">
+                <th style="text-align:left; padding: 4px 8px; color: var(--text-muted); font-weight: 600; font-size: 11px; text-transform: uppercase;">Кейс</th>
+                <th style="text-align:left; padding: 4px 8px; color: var(--text-muted); font-weight: 600; font-size: 11px; text-transform: uppercase;">Описание</th>
+              </tr></thead>
+              <tbody>
+                <tr><td style="padding: 5px 8px; color: var(--accent); white-space: nowrap;">YouTube-саммари</td><td style="padding: 5px 8px; color: var(--text-muted);">Кайл скачивает субтитры ролика, передаёт Claude — получаете краткое содержание, ключевые тезисы, цитаты за 1–2 минуты.</td></tr>
+                <tr><td style="padding: 5px 8px; color: var(--accent); white-space: nowrap;">База знаний из канала</td><td style="padding: 5px 8px; color: var(--text-muted);">Скачивает субтитры всего канала или плейлиста → транскрипты в markdown → агент обучается на вашем контенте.</td></tr>
+                <tr><td style="padding: 5px 8px; color: var(--accent); white-space: nowrap;">Транскрибация зумов</td><td style="padding: 5px 8px; color: var(--text-muted);">Скачивает запись совещания, транскрибирует аудио через Whisper/ElevenLabs, формирует протокол с action items.</td></tr>
+                <tr><td style="padding: 5px 8px; color: var(--accent); white-space: nowrap;">Контент-идеи</td><td style="padding: 5px 8px; color: var(--text-muted);">Рэнди скачивает субтитры ролика конкурента → Стэн генерирует 10 идей для постов в своём стиле на основе темы.</td></tr>
+              </tbody>
+            </table>
+            <div style="font-size: 12px; font-family: 'SF Mono',Menlo,Consolas,monospace; background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; color: var(--text-muted);">
+              <span style="color: var(--text-muted)"># только субтитры (быстро):</span><br>
+              <span style="color: var(--accent)">yt-dlp</span> --write-subs --skip-download -o "%(title)s" &lt;url&gt;<br>
+              <span style="color: var(--text-muted)"># аудио MP3:</span><br>
+              <span style="color: var(--accent)">yt-dlp</span> -x --audio-format mp3 &lt;url&gt;<br>
+              <span style="color: var(--text-muted)"># весь канал, только субтитры:</span><br>
+              <span style="color: var(--accent)">yt-dlp</span> --write-subs --skip-download &lt;channel_url&gt;
+            </div>
           </div>
         </div>
 
